@@ -221,3 +221,11 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+InfraredSolarModules
+
+# Experiment outputs (large / regenerable)
+results/runs/**/model.pt
+results/probes/**/model.pt
+results/analysis/preds/
+results/smoke/
