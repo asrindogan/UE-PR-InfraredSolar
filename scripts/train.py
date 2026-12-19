@@ -51,6 +51,11 @@ def main():
     ap.add_argument("--threads", type=int, default=None, help="torch CPU threads")
     ap.add_argument("--limit-per-class", type=int, default=None, help="subsample for smoke tests")
     ap.add_argument("--no-pretrained", action="store_true", help="ResNet-18 from random init")
+    ap.add_argument("--aug", default="full", choices=C.AUGMENTATIONS,
+                    help="training augmentation preset (default: full)")
+    ap.add_argument("--weight-power", type=float, default=1.0,
+                    help="class weights = inverse frequency ** power (1 = balanced, 0.5 = sqrt)")
+    ap.add_argument("--patience", type=int, default=None, help="early-stopping patience override")
     ap.add_argument("--overwrite", action="store_true")
     args = ap.parse_args()
 
@@ -75,7 +80,9 @@ def main():
                 t0 = time.time()
                 r = run_experiment(data, model, loss, seed, out_root=out, device=args.device,
                                    epochs=args.epochs, batch_size=args.batch_size, lr=args.lr,
-                                   num_workers=args.num_workers, pretrained=not args.no_pretrained)
+                                   num_workers=args.num_workers, pretrained=not args.no_pretrained,
+                                   aug=args.aug, weight_power=args.weight_power,
+                                   patience=args.patience)
                 r["minutes"] = (time.time() - t0) / 60
                 summary.append(r)
                 print(f"[{run_dir.name}] finished in {r['minutes']:.1f} min\n")

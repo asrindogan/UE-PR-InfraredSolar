@@ -139,13 +139,15 @@ def fit(model, train_loader, val_loader, criterion, device, epochs, lr, weight_d
 # --------------------------------------------------------------------------
 def run_experiment(data: DataBundle, model_name: str, loss: str, seed: int,
                    out_root: Path = C.RUNS_DIR, device=None, epochs=None, batch_size=None,
-                   lr=None, num_workers: int = 0, pretrained: bool = True, log=print) -> dict:
+                   lr=None, num_workers: int = 0, pretrained: bool = True, aug: str = "full",
+                   weight_power: float = 1.0, patience=None, log=print) -> dict:
     """Train one model with one loss and one seed, evaluate it on the test
     set and save everything needed for the figures."""
     if loss not in C.LOSSES:
         raise ValueError(f"loss must be one of {C.LOSSES}")
     hp = dict(C.MODEL_DEFAULTS[model_name])
-    hp.update({k: v for k, v in dict(epochs=epochs, batch_size=batch_size, lr=lr).items()
+    hp.update({k: v for k, v in dict(epochs=epochs, batch_size=batch_size, lr=lr,
+                                     patience=patience).items()
                if v is not None})
     device = get_device(device)
     out_dir = Path(out_root) / C.run_name(model_name, loss, seed)
@@ -153,12 +155,12 @@ def run_experiment(data: DataBundle, model_name: str, loss: str, seed: int,
 
     seed_everything(seed)
     train_loader, val_loader, test_loader, stats = make_loaders(
-        data, model_name, hp["batch_size"], hp["input_size"], seed, num_workers)
+        data, model_name, hp["batch_size"], hp["input_size"], seed, num_workers, aug)
 
     # Standard training: every sample counts equally.
     # Class-weighted training: the loss of each sample is multiplied by the
     # inverse frequency weight of its class (computed on the training split).
-    class_weights = compute_class_weights(data.labels[data.train_idx])
+    class_weights = compute_class_weights(data.labels[data.train_idx], power=weight_power)
     weight = class_weights.to(device) if loss == "weighted" else None
     criterion = nn.CrossEntropyLoss(weight=weight)
 
@@ -168,7 +170,8 @@ def run_experiment(data: DataBundle, model_name: str, loss: str, seed: int,
 
     run_cfg = {
         "model": model_name, "loss": loss, "seed": seed, "device": str(device),
-        "pretrained": pretrained, **{k: (list(v) if isinstance(v, tuple) else v) for k, v in hp.items()},
+        "pretrained": pretrained, "aug": aug, "weight_power": weight_power,
+        **{k: (list(v) if isinstance(v, tuple) else v) for k, v in hp.items()},
         "class_names": C.CLASS_NAMES,
         "class_weights": class_weights.tolist(),
         "norm_mean": list(stats.mean), "norm_std": list(stats.std),

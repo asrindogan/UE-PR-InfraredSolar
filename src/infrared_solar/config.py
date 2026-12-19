@@ -98,6 +98,12 @@ DEFAULT_SEEDS = [0, 1, 2, 3, 4]  # 5 repeated runs per configuration
 MODELS = ["cnn", "resnet18"]
 LOSSES = ["standard", "weighted"]
 
+# Training-set augmentation presets (see data.build_transform):
+#   full  - flips + random resized crop + brightness/contrast jitter (default)
+#   flip  - horizontal + vertical flips only (no resampling of the pixels)
+#   none  - no augmentation
+AUGMENTATIONS = ["full", "flip", "none"]
+
 # Per-model training defaults (can be overridden from the command line).
 MODEL_DEFAULTS = {
     # Custom CNN trained from scratch on native-resolution images.
