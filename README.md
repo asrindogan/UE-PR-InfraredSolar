@@ -2,6 +2,36 @@
 
 This project compares **standard** and **class-weighted** CNN training for classifying 12 classes (11 fault types + No-Anomaly) in the [InfraredSolarModules](https://www.kaggle.com/datasets/marcosgabriel/infrared-solar-modules) dataset. An ImageNet-pretrained **ResNet-18** serves as the transfer-learning comparison model.
 
+## Dataset
+
+InfraredSolarModules (originally released by Raptor Maps): 20,000 infrared images of single solar modules, each labelled with one of 12 classes.
+
+| | |
+|---|---|
+| Images | 20,000 |
+| Image type | single-channel (grayscale) 8-bit JPEG, 24 × 40 px (width × height) |
+| Classes | 12: No-Anomaly + 11 anomaly types |
+| Labels | `module_metadata.json`, mapping image id → `image_filepath`, `anomaly_class` |
+
+Class distribution (strongly imbalanced; No-Anomaly is half of the data):
+
+| Class | Images | Share |
+|---|---:|---:|
+| No-Anomaly | 10,000 | 50.00 % |
+| Cell | 1,877 | 9.38 % |
+| Vegetation | 1,639 | 8.20 % |
+| Diode | 1,499 | 7.50 % |
+| Cell-Multi | 1,288 | 6.44 % |
+| Shadowing | 1,056 | 5.28 % |
+| Cracking | 940 | 4.70 % |
+| Offline-Module | 827 | 4.14 % |
+| Hot-Spot | 249 | 1.25 % |
+| Hot-Spot-Multi | 246 | 1.23 % |
+| Soiling | 204 | 1.02 % |
+| Diode-Multi | 175 | 0.88 % |
+
+The stratified 70/15/15 split (seed 42) gives 14,000 / 3,000 / 3,000 images; the rarest class, Diode-Multi, has 123 / 26 / 26. The dataset itself is not part of this repository (see *Setup*).
+
 ## Layout
 
 ```
@@ -48,6 +78,17 @@ Unzip the dataset to `./InfraredSolarModules/` (it must contain `module_metadata
 ```
 
 `train.py` skips finished runs, so an interrupted grid can simply be restarted. Use `--models cnn` to train only the custom CNN.
+
+Optional training settings (the defaults reproduce the main experiment):
+
+- `--aug full|flip|none`: training augmentation. `full` = flips + random resized crop + brightness/contrast jitter, `flip` = flips only, `none` = no augmentation.
+- `--weight-power p`: class weights `(N / (K · n_c))^p` for the weighted loss. `1` = inverse frequency, `0.5` = square-root weights.
+- `--patience n`: override the early-stopping patience.
+
+```bash
+# square-root class weights with flip-only augmentation, written to a separate folder
+.venv/bin/python scripts/train.py --losses weighted --weight-power 0.5 --aug flip --out results/probes/wsqrt_flip
+```
 
 **Compute:** on a 6-core laptop CPU, the custom CNN takes about 1 min per epoch and ResNet-18 about 12 min per epoch. Train ResNet-18 on a GPU (training server or Kaggle GPU). Selecting the GPU is automatic (`cuda` also covers ROCm builds).
 
