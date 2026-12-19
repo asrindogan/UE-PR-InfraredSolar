@@ -99,16 +99,18 @@ def stratified_split(labels: np.ndarray, seed: int = C.SPLIT_SEED,
     return np.sort(train), np.sort(val), np.sort(test)
 
 
-def compute_class_weights(train_labels: np.ndarray, num_classes: int = C.NUM_CLASSES) -> torch.Tensor:
-    """Inverse-frequency weights ``w_c = N / (K * n_c)``.
+def compute_class_weights(train_labels: np.ndarray, num_classes: int = C.NUM_CLASSES,
+                          power: float = 1.0) -> torch.Tensor:
+    """Inverse-frequency weights ``w_c = (N / (K * n_c)) ** power``.
 
     A class with average frequency gets weight 1, rarer classes get larger
-    weights. This is the same formula as scikit-learn's ``"balanced"`` mode.
+    weights. ``power=1`` is the same formula as scikit-learn's ``"balanced"``
+    mode; ``power=0.5`` (square-root weighting) is a softer version.
     """
     counts = np.bincount(train_labels, minlength=num_classes).astype(np.float64)
     if (counts == 0).any():
         raise ValueError("Every class needs at least one training sample")
-    weights = counts.sum() / (num_classes * counts)
+    weights = (counts.sum() / (num_classes * counts)) ** power
     return torch.tensor(weights, dtype=torch.float32)
 
 
@@ -137,11 +139,18 @@ def norm_stats_for(model_name: str, train_images: np.ndarray | None = None) -> N
 
 
 def build_transform(model_name: str, train: bool, stats: NormStats,
-                    input_size: tuple[int, int]) -> T.Compose:
-    """Preprocessing for one image tensor of shape ``(1, 40, 24)``, dtype uint8."""
+                    input_size: tuple[int, int], aug: str = "full") -> T.Compose:
+    """Preprocessing for one image tensor of shape ``(1, 40, 24)``, dtype uint8.
+
+    ``aug`` selects the training augmentation preset (see ``C.AUGMENTATIONS``).
+    """
+    if aug not in C.AUGMENTATIONS:
+        raise ValueError(f"aug must be one of {C.AUGMENTATIONS}")
     steps: list = [T.ToDtype(torch.float32, scale=True)]          # uint8 -> [0, 1]
 
-    if train:
+    if train and aug == "flip":
+        steps += [T.RandomHorizontalFlip(p=0.5), T.RandomVerticalFlip(p=0.5)]
+    elif train and aug == "full":
         # Label-preserving augmentation for thermal module images:
         # mirroring does not change the fault type, a slight crop/zoom
         # simulates framing differences between drone shots, and
@@ -232,10 +241,10 @@ def load_data(data_dir=None, limit_per_class: int | None = None) -> DataBundle:
 
 
 def make_loaders(data: DataBundle, model_name: str, batch_size: int, input_size,
-                 seed: int, num_workers: int = 0):
+                 seed: int, num_workers: int = 0, aug: str = "full"):
     """Return ``(train_loader, val_loader, test_loader, norm_stats)``."""
     stats = norm_stats_for(model_name, data.images[data.train_idx])
-    tf_train = build_transform(model_name, True, stats, input_size)
+    tf_train = build_transform(model_name, True, stats, input_size, aug)
     tf_eval = build_transform(model_name, False, stats, input_size)
 
     def ds(idx, tf):
