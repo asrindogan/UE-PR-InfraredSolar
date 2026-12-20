@@ -1,0 +1,18 @@
+                precision    recall  f1-score   support
+
+    No-Anomaly      0.874     0.973     0.921      1500
+          Cell      0.612     0.706     0.656       282
+    Vegetation      0.605     0.642     0.623       246
+         Diode      0.924     0.920     0.922       225
+    Cell-Multi      0.532     0.383     0.446       193
+     Shadowing      0.740     0.468     0.574       158
+      Cracking      0.673     0.759     0.713       141
+Offline-Module      0.750     0.339     0.467       124
+      Hot-Spot      0.714     0.270     0.392        37
+Hot-Spot-Multi      0.677     0.568     0.618        37
+       Soiling      0.000     0.000     0.000        31
+   Diode-Multi      0.909     0.769     0.833        26
+
+      accuracy                          0.790      3000
+     macro avg      0.668     0.566     0.597      3000
+  weighted avg      0.774     0.790     0.774      3000

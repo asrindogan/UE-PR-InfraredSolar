@@ -1,0 +1,20 @@
+﻿services:
+  backend:
+    build: ./backend
+    ports:
+      - "8000:8000"
+    environment:
+      REPO_ROOT: /repo
+      MODELS_DIR: /models
+      RESULTS_DIR: /results
+    volumes:
+      - ../UE-PR-InfraredSolar:/repo:ro
+      - ../models:/models:ro
+      - ../results:/results:ro
+
+  frontend:
+    build: ./frontend
+    ports:
+      - "5173:5173"
+    depends_on:
+      - backend

@@ -1,0 +1,55 @@
+{
+  "model": "cnn",
+  "loss": "standard",
+  "seed": 2,
+  "device": "cuda",
+  "pretrained": true,
+  "epochs": 40,
+  "batch_size": 128,
+  "lr": 0.001,
+  "weight_decay": 0.0001,
+  "patience": 8,
+  "input_size": [
+    40,
+    24
+  ],
+  "class_names": [
+    "No-Anomaly",
+    "Cell",
+    "Vegetation",
+    "Diode",
+    "Cell-Multi",
+    "Shadowing",
+    "Cracking",
+    "Offline-Module",
+    "Hot-Spot",
+    "Hot-Spot-Multi",
+    "Soiling",
+    "Diode-Multi"
+  ],
+  "class_weights": [
+    0.1666666716337204,
+    0.8885504007339478,
+    1.0171462297439575,
+    1.1121703386306763,
+    1.293421983718872,
+    1.576576590538025,
+    1.7730495929718018,
+    2.0149683952331543,
+    6.666666507720947,
+    6.78294563293457,
+    8.215962409973145,
+    9.485095024108887
+  ],
+  "norm_mean": [
+    0.6182693429038282
+  ],
+  "norm_std": [
+    0.1552642127229924
+  ],
+  "split_seed": 42,
+  "n_train": 14000,
+  "n_val": 3000,
+  "n_test": 3000,
+  "parameters": 781740
+}
