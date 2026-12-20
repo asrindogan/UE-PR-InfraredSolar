@@ -1,0 +1,16 @@
+true,predicted,count,share_of_true_class
+No-Anomaly,Offline-Module,636,0.212
+Cell,Vegetation,310,0.549645390070922
+Diode,Diode-Multi,295,0.6555555555555556
+No-Anomaly,Vegetation,217,0.07233333333333333
+Cell-Multi,Cracking,177,0.4585492227979275
+No-Anomaly,Hot-Spot,140,0.04666666666666667
+Cell-Multi,Vegetation,123,0.31865284974093266
+Shadowing,No-Anomaly,111,0.3512658227848101
+No-Anomaly,Shadowing,95,0.03166666666666667
+Cell,Cracking,88,0.15602836879432624
+No-Anomaly,Hot-Spot-Multi,83,0.027666666666666666
+Vegetation,Cracking,76,0.15447154471544716
+Offline-Module,No-Anomaly,62,0.25
+No-Anomaly,Cell,54,0.018
+No-Anomaly,Diode-Multi,52,0.017333333333333333

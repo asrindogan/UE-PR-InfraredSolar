@@ -1,0 +1,267 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Solar Panel Defect Classification</title>
+<style>
+  body { font-family: system-ui, sans-serif; margin: 0; background: #f4f6f8; color: #1d2733; }
+  header { background: #1f3a5f; color: #fff; padding: 16px 24px; }
+  header h1 { margin: 0; font-size: 20px; }
+  nav { display: flex; gap: 8px; padding: 12px 24px; }
+  nav button { padding: 8px 16px; border: 0; border-radius: 6px; cursor: pointer; background: #dde3ea; }
+  nav button.active { background: #1f3a5f; color: #fff; }
+  main { padding: 0 24px 40px; max-width: 1100px; }
+  .card { background: #fff; border-radius: 10px; padding: 16px; margin-bottom: 16px; box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+  .row { display: flex; gap: 24px; flex-wrap: wrap; }
+  .models label { display: block; margin: 4px 0; }
+  .go { padding: 10px 20px; border: 0; border-radius: 6px; background: #2e7d32; color: #fff; cursor: pointer; font-size: 15px; }
+  .go:disabled { background: #9aa; cursor: default; }
+  .pick { display: inline-block; padding: 8px 14px; border-radius: 6px; background: #1f3a5f; color: #fff; cursor: pointer; font-size: 14px; }
+  #fname { margin-left: 8px; font-size: 14px; color: #556; }
+  #top { padding: 4px 8px; font-size: 14px; border: 1px solid #b8c2cc; border-radius: 6px; background: #fff; }
+  #preview { image-rendering: pixelated; width: 160px; height: 240px; object-fit: contain; background: #000; border-radius: 6px; }
+  .bar { display: flex; align-items: center; gap: 8px; margin: 4px 0; font-size: 14px; }
+  .bar .name { width: 170px; }
+  .bar .track { flex: 1; background: #e6ebf0; height: 14px; border-radius: 7px; overflow: hidden; }
+  .bar .fill { height: 100%; background: #1f3a5f; }
+  .bar.top .fill { background: #2e7d32; }
+  .bar .val { width: 56px; text-align: right; }
+  .note { padding: 10px 14px; border-radius: 8px; margin-bottom: 16px; font-size: 14px; }
+  .note.ok { background: #e3f3e5; color: #1b5e20; }
+  .note.warn { background: #fff4d6; color: #7a5200; }
+  .lowconf { background: #fff4d6; color: #7a5200; padding: 6px 10px; border-radius: 6px; font-size: 13px; margin: 6px 0 10px; }
+  .err { color: #b3261e; }
+  .group h3 { margin: 18px 0 4px; }
+  .group .gnote { margin: 0 0 10px; font-size: 14px; color: #556; }
+  .figs { display: grid; grid-template-columns: repeat(auto-fill, minmax(420px, 1fr)); gap: 14px; }
+  .figs figure { margin: 0; background: #fff; border-radius: 10px; padding: 10px; box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+  .figs img { width: 100%; display: block; }
+  .figs figcaption { font-size: 13px; color: #334; margin-top: 8px; }
+  .figs figcaption b { display: block; margin-bottom: 2px; }
+  .more { font-size: 12px; color: #556; }
+  .hidden { display: none; }
+</style>
+</head>
+<body>
+<header><h1>Solar Panel Defect Classification (InfraredSolarModules)</h1></header>
+<nav>
+  <button id="tab-predict" class="active">Classification</button>
+  <button id="tab-results">Training Results</button>
+</nav>
+<main>
+  <section id="predict">
+    <div class="card row">
+      <div>
+        <h3>1. Image</h3>
+        <label class="pick" for="file">Choose image</label><span id="fname">No file selected</span>
+        <input type="file" id="file" accept="image/*" hidden />
+        <p><img id="preview" class="hidden" alt="Preview" /></p>
+      </div>
+      <div class="models">
+        <h3>2. Models</h3>
+        <div id="models">Loading models…</div>
+        <p>Top classes:
+          <select id="top">
+            <option value="1">1</option>
+            <option value="2">2</option>
+            <option value="3" selected>3</option>
+            <option value="4">4</option>
+            <option value="5">5</option>
+            <option value="6">6</option>
+            <option value="7">7</option>
+            <option value="8">8</option>
+            <option value="9">9</option>
+            <option value="10">10</option>
+            <option value="11">11</option>
+            <option value="12">12</option>
+          </select>
+        </p>
+        <button class="go" id="run" disabled>Detect defect</button>
+        <p id="status"></p>
+      </div>
+    </div>
+    <div id="out"></div>
+  </section>
+
+  <section id="results" class="hidden">
+    <div id="figs">Loading…</div>
+  </section>
+</main>
+
+<script>
+const $ = (id) => document.getElementById(id);
+let file = null;
+const LOW_CONF = 0.6;
+
+const NAMES = {
+  best_resnet18: 'ResNet18 (transfer learning baseline)',
+  best_standard_cnn: 'CNN (standard training)',
+  best_weighted_cnn: 'CNN (class-weighted training)'
+};
+
+// ---------- Tabs ----------
+function showTab(name) {
+  $('predict').classList.toggle('hidden', name !== 'predict');
+  $('results').classList.toggle('hidden', name !== 'results');
+  $('tab-predict').classList.toggle('active', name === 'predict');
+  $('tab-results').classList.toggle('active', name === 'results');
+  if (name === 'results') loadFigures();
+}
+$('tab-predict').onclick = () => showTab('predict');
+$('tab-results').onclick = () => showTab('results');
+
+// ---------- Models ----------
+async function loadModels() {
+  try {
+    const r = await fetch('/api/models');
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    const d = await r.json();
+    $('models').innerHTML = d.models.map((m) =>
+      `<label><input type="checkbox" value="${m.id}" checked> ${NAMES[m.id] || m.id}</label>`
+    ).join('');
+  } catch (e) {
+    $('models').innerHTML = `<span class="err">Failed to load models: ${e.message}</span>`;
+  }
+}
+
+// ---------- File selection ----------
+$('file').onchange = (e) => {
+  file = e.target.files[0] || null;
+  $('run').disabled = !file;
+  $('fname').textContent = file ? file.name : 'No file selected';
+  if (file) { $('preview').src = URL.createObjectURL(file); $('preview').classList.remove('hidden'); }
+};
+
+// ---------- Prediction results ----------
+function banner(data) {
+  const ids = Object.keys(data.results);
+  if (ids.length < 2) return '';
+  const preds = ids.map((i) => data.results[i].prediction);
+  const same = preds.every((p) => p === preds[0]);
+  return same
+    ? `<div class="note ok">All selected models agree: <b>${preds[0]}</b></div>`
+    : `<div class="note warn"><b>Models disagree.</b> Manual inspection is recommended.</div>`;
+}
+
+function renderResults(data) {
+  const cards = Object.entries(data.results).map(([id, r]) => {
+    const rows = r.top.map((it, i) => {
+      const pct = it.probability * 100;
+      return `<div class="bar ${i === 0 ? 'top' : ''}"><span class="name">${it.class}</span>
+        <span class="track"><span class="fill" style="width:${pct.toFixed(1)}%;display:block"></span></span>
+        <span class="val">${pct.toFixed(1)}%</span></div>`;
+    }).join('');
+    const verdict = r.is_faulty ? 'Faulty' : 'Not faulty';
+    const low = r.confidence < LOW_CONF
+      ? `<div class="lowconf">Low confidence (below ${LOW_CONF * 100}%). Manual inspection recommended.</div>` : '';
+    return `<div class="card"><h3>${NAMES[id] || id}</h3>
+      <p>Prediction: <b>${r.prediction}</b> (${(r.confidence * 100).toFixed(1)}%), ${verdict}</p>${low}${rows}</div>`;
+  }).join('');
+  return banner(data) + cards;
+}
+
+$('run').onclick = async () => {
+  const ids = [...document.querySelectorAll('#models input:checked')].map(c => c.value);
+  if (!file || !ids.length) { $('status').textContent = 'Select an image and at least one model.'; return; }
+  const fd = new FormData();
+  fd.append('file', file);
+  fd.append('models', ids.join(','));
+  fd.append('top', $('top').value);
+  $('status').textContent = 'Processing…'; $('run').disabled = true; $('out').innerHTML = '';
+  try {
+    const r = await fetch('/api/predict', { method: 'POST', body: fd });
+    const data = await r.json();
+    if (!r.ok) throw new Error(JSON.stringify(data));
+    $('out').innerHTML = renderResults(data);
+    $('status').textContent = 'Done.';
+  } catch (e) {
+    $('status').innerHTML = `<span class="err">Error: ${e.message}</span>`;
+  } finally { $('run').disabled = false; }
+};
+
+// ---------- Training results (curated figures) ----------
+const GROUPS = [
+  { title: 'The problem: class imbalance',
+    note: 'Why standard training struggles with rare faults.',
+    items: [
+      { f: 'dataset_class_distribution.png', t: 'Class distribution (full dataset)',
+        c: 'Number of images per class in the full dataset (20,000 images, log scale). No-Anomaly makes up half of the dataset, while rare fault classes have only 175 to 249 images each. This imbalance motivates class-weighted training.' }
+    ] },
+  { title: 'RQ1: Is class-weighted training viable?',
+    note: 'Overall performance of the trained models.',
+    items: [
+      { f: 'rq1_summary_metrics.png', t: 'Aggregate test metrics',
+        c: 'Accuracy, macro precision, macro recall and macro F1 of standard versus class-weighted training, aggregated over repeated runs with different random seeds.' },
+      { f: 'accuracy_curves.png', t: 'Accuracy curves',
+        c: 'Training and validation accuracy per epoch for both CNNs (thin lines: individual seeds, thick line: mean).' }
+    ] },
+  { title: 'RQ2: Effect on per-fault recall',
+    note: 'Does class weighting help rare fault classes?',
+    items: [
+      { f: 'rq2_recall_bars.png', t: 'Recall per fault class',
+        c: 'Recall of the standard and class-weighted CNN for each fault class. Shows which classes gain or lose from weighting.' },
+      { f: 'rq2_precision_f1.png', t: 'Precision and F1 per fault class',
+        c: 'Per-class precision and F1 score of the standard and class-weighted models, showing the precision trade-off of class weighting.' },
+      { f: 'rq2_recall_gain_vs_support.png', t: 'Recall gain vs. class size',
+        c: 'Change in recall from class weighting plotted against the number of samples per class. Tests whether rarer classes benefit more.' }
+    ] },
+  { title: 'RQ3: Effect on false alarms',
+    note: 'Does weighting increase false alarms on normal modules?',
+    items: [
+      { f: 'rq3_far_miss.png', t: 'False-alarm and miss rates',
+        c: 'False-alarm rate (normal module predicted faulty) and miss rate (faulty module predicted normal) for both CNNs.' },
+      { f: 'rq3_confusion_matrices.png', t: 'Normal vs. faulty confusion matrices',
+        c: 'Binary confusion matrices (normal / faulty) of both models, the basis for the false-alarm analysis.' }
+    ] },
+  { title: 'Errors per class',
+    note: 'Which classes get confused with each other.',
+    items: [
+      { f: 'confusion_matrix_cnn_standard.png', t: 'Confusion matrix: CNN (standard training)',
+        c: 'Row-normalised confusion matrix over all 12 classes, pooled over 5 seeds. The diagonal shows the share of each true class that was predicted correctly.' },
+      { f: 'confusion_matrix_cnn_weighted.png', t: 'Confusion matrix: CNN (class-weighted training)',
+        c: 'Same view for the class-weighted CNN. Compare with the standard CNN to see how weighting shifts predictions for rare classes.' }
+    ] },
+  { title: 'Explainability',
+    note: 'What the model looks at.',
+    items: [
+      { f: 'gradcam.png', t: 'Grad-CAM',
+        c: 'Highlights the regions of the thermal image that most influenced the model prediction.' }
+    ] }
+];
+
+const figUrl = (n) => '/api/results/figures/' + n;
+const fig = (n, t, c) =>
+  `<figure><a href="${figUrl(n)}" target="_blank" rel="noopener"><img loading="lazy" src="${figUrl(n)}" alt="${t}"></a>
+   <figcaption><b>${t}</b>${c}</figcaption></figure>`;
+
+let figsLoaded = false;
+async function loadFigures() {
+  if (figsLoaded) return;
+  try {
+    const r = await fetch('/api/results/figures');
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    const all = (await r.json()).figures;
+    const used = new Set(GROUPS.flatMap((g) => g.items.map((i) => i.f)));
+    let html = GROUPS.map((g) => {
+      const items = g.items.filter((i) => all.includes(i.f));
+      if (!items.length) return '';
+      return `<div class="group"><h3>${g.title}</h3><p class="gnote">${g.note}</p>
+        <div class="figs">${items.map((i) => fig(i.f, i.t, i.c)).join('')}</div></div>`;
+    }).join('');
+    const rest = all.filter((n) => !used.has(n));
+    if (rest.length) {
+      html += `<details class="group"><summary><b>Additional figures (${rest.length})</b></summary>
+        <div class="figs" style="margin-top:12px">${rest.map((n) =>
+          `<figure><a href="${figUrl(n)}" target="_blank" rel="noopener"><img loading="lazy" src="${figUrl(n)}" alt="${n}"></a>
+           <figcaption class="more">${n}</figcaption></figure>`).join('')}</div></details>`;
+    }
+    $('figs').innerHTML = html;
+    figsLoaded = true;
+  } catch (e) { $('figs').innerHTML = `<span class="err">Error: ${e.message}</span>`; }
+}
+
+loadModels();
+</script>
+</body>
+</html>
