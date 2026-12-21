@@ -50,16 +50,18 @@ scripts/
   predict.py       classify images with a checkpoint (Predictor class for the web backend)
   export_samples.py  copy random test-set images per class to app/frontend/samples/ for the web demo
 notebooks/InfraredSolar.ipynb   the whole pipeline with explanations
+models/          the best checkpoint of each model/loss combination (used by the web app)
+results/         figures, tables and per-run metrics/predictions of the experiments
+app/             web application: FastAPI backend, static frontend, Docker Compose file
 ```
 
 ## Web application (Docker)
 
-The repository includes a web interface for classifying infrared solar-panel images using three trained models and exploring the experiment results.
+The repository includes a web interface for classifying infrared solar-panel images with the four trained models and exploring the experiment results.
 
 ### Requirements
 
-- Docker Desktop
-- Docker Compose (included with Docker Desktop)
+- Docker with Docker Compose (Docker Desktop on Windows/macOS, or Docker Engine with the Compose plugin on Linux)
 
 No local Python or Node.js installation is required to run the web application.
 
@@ -79,14 +81,16 @@ After the containers start, open:
 
 ### Features
 
-- Upload an infrared solar-panel image and classify it.
-- Compare predictions from three trained models:
-  - ResNet-18 (transfer-learning baseline)
-  - Standard CNN
-  - Class-weighted CNN
-- View predicted classes, confidence scores and top predictions.
-- Detect disagreements between models.
-- Explore training results, evaluation metrics, confusion matrices and Grad-CAM visualisations.
+- Upload an infrared solar-panel image (or drag and drop it) and classify it; the image is shown in false colour with a thermal scale.
+- Pick one of 24 sample images from the held-out test set (2 per class) to classify it with one click; the true label and whether each model is correct are shown.
+- Compare predictions from the four trained models side by side:
+  - CNN, standard training
+  - CNN, class-weighted training
+  - ResNet-18 (transfer learning), standard training
+  - ResNet-18 (transfer learning), class-weighted training
+- View the predicted class, confidence, faulty/normal verdict, top-k class probabilities and each model's test-set macro F1, false-alarm rate and miss rate.
+- See whether the models agree, with vote counts when they disagree.
+- Explore the training results: a summary table of the main experiment, evaluation figures, confusion matrices and Grad-CAM visualisations.
 
 ### Stop the application
 
@@ -112,7 +116,7 @@ Unzip the dataset to `./InfraredSolarModules/` (it must contain `module_metadata
 ## Running
 
 ```bash
-# smoke test (~3 min on CPU)
+# smoke test (about 1-2 min on CPU: 50 images per class, 2 epochs, all four model/loss combinations)
 .venv/bin/python scripts/train.py --limit-per-class 50 --epochs 2 --seeds 0 --out results/smoke
 .venv/bin/python scripts/make_figures.py --runs results/smoke --out results/smoke --limit-per-class 50
 
@@ -120,8 +124,8 @@ Unzip the dataset to `./InfraredSolarModules/` (it must contain `module_metadata
 .venv/bin/python scripts/train.py
 .venv/bin/python scripts/make_figures.py
 
-# inference
-.venv/bin/python scripts/predict.py results/runs/cnn_weighted_s0/model.pt InfraredSolarModules/images/0.jpg
+# inference with a committed checkpoint (any models/*/model.pt, or results/runs/*/model.pt after training)
+.venv/bin/python scripts/predict.py models/best_weighted_cnn/model.pt InfraredSolarModules/images/0.jpg
 ```
 
 `train.py` skips finished runs, so an interrupted grid can simply be restarted. Use `--models cnn` to train only the custom CNN.
@@ -154,4 +158,4 @@ Optional training settings (the defaults reproduce the main experiment):
 
 ## Outputs
 
-`results/runs/<model>_<loss>_s<seed>/` holds the config, history, metrics, classification report, test predictions and the best checkpoint. `results/figures/` and `results/tables/` are created by `make_figures.py`.
+`results/runs/<model>_<loss>_s<seed>/` holds the config, history, metrics, classification report and test predictions of each run. Training also writes the best checkpoint (`model.pt`) there; checkpoints are not committed, except for the best one per model/loss combination, which is in `models/<name>/` together with its config, metrics and report. `results/figures/` and `results/tables/` are created by `make_figures.py`.
