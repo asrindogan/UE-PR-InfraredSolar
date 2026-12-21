@@ -1,0 +1,125 @@
+{
+  "split": "test",
+  "samples": [
+    {
+      "file": "no-anomaly_16353.jpg",
+      "id": 16353,
+      "label": "No-Anomaly"
+    },
+    {
+      "file": "no-anomaly_18427.jpg",
+      "id": 18427,
+      "label": "No-Anomaly"
+    },
+    {
+      "file": "cell_5308.jpg",
+      "id": 5308,
+      "label": "Cell"
+    },
+    {
+      "file": "cell_5410.jpg",
+      "id": 5410,
+      "label": "Cell"
+    },
+    {
+      "file": "vegetation_8387.jpg",
+      "id": 8387,
+      "label": "Vegetation"
+    },
+    {
+      "file": "vegetation_8468.jpg",
+      "id": 8468,
+      "label": "Vegetation"
+    },
+    {
+      "file": "diode_2002.jpg",
+      "id": 2002,
+      "label": "Diode"
+    },
+    {
+      "file": "diode_2176.jpg",
+      "id": 2176,
+      "label": "Diode"
+    },
+    {
+      "file": "cell-multi_4176.jpg",
+      "id": 4176,
+      "label": "Cell-Multi"
+    },
+    {
+      "file": "cell-multi_4374.jpg",
+      "id": 4374,
+      "label": "Cell-Multi"
+    },
+    {
+      "file": "shadowing_3165.jpg",
+      "id": 3165,
+      "label": "Shadowing"
+    },
+    {
+      "file": "shadowing_3285.jpg",
+      "id": 3285,
+      "label": "Shadowing"
+    },
+    {
+      "file": "cracking_7489.jpg",
+      "id": 7489,
+      "label": "Cracking"
+    },
+    {
+      "file": "cracking_7807.jpg",
+      "id": 7807,
+      "label": "Cracking"
+    },
+    {
+      "file": "offline-module_541.jpg",
+      "id": 541,
+      "label": "Offline-Module"
+    },
+    {
+      "file": "offline-module_659.jpg",
+      "id": 659,
+      "label": "Offline-Module"
+    },
+    {
+      "file": "hot-spot_6831.jpg",
+      "id": 6831,
+      "label": "Hot-Spot"
+    },
+    {
+      "file": "hot-spot_6909.jpg",
+      "id": 6909,
+      "label": "Hot-Spot"
+    },
+    {
+      "file": "hot-spot-multi_7920.jpg",
+      "id": 7920,
+      "label": "Hot-Spot-Multi"
+    },
+    {
+      "file": "hot-spot-multi_8061.jpg",
+      "id": 8061,
+      "label": "Hot-Spot-Multi"
+    },
+    {
+      "file": "soiling_8199.jpg",
+      "id": 8199,
+      "label": "Soiling"
+    },
+    {
+      "file": "soiling_8320.jpg",
+      "id": 8320,
+      "label": "Soiling"
+    },
+    {
+      "file": "diode-multi_837.jpg",
+      "id": 837,
+      "label": "Diode-Multi"
+    },
+    {
+      "file": "diode-multi_941.jpg",
+      "id": 941,
+      "label": "Diode-Multi"
+    }
+  ]
+}

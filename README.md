@@ -48,6 +48,7 @@ scripts/
   train.py         train the experiment grid (models x losses x seeds)
   make_figures.py  figures (results/figures) and CSV tables (results/tables)
   predict.py       classify images with a checkpoint (Predictor class for the web backend)
+  export_samples.py  copy random test-set images per class to app/frontend/samples/ for the web demo
 notebooks/InfraredSolar.ipynb   the whole pipeline with explanations (local or Kaggle)
 ```
 
