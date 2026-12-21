@@ -3,114 +3,411 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Solar Panel Defect Classification</title>
+<title>Thermal Fault Classifier · InfraredSolarModules</title>
 <style>
-  body { font-family: system-ui, sans-serif; margin: 0; background: #f4f6f8; color: #1d2733; }
-  header { background: #1f3a5f; color: #fff; padding: 16px 24px; }
-  header h1 { margin: 0; font-size: 20px; }
-  nav { display: flex; gap: 8px; padding: 12px 24px; }
-  nav button { padding: 8px 16px; border: 0; border-radius: 6px; cursor: pointer; background: #dde3ea; }
-  nav button.active { background: #1f3a5f; color: #fff; }
-  main { padding: 0 24px 40px; max-width: 1100px; }
-  .card { background: #fff; border-radius: 10px; padding: 16px; margin-bottom: 16px; box-shadow: 0 1px 3px rgba(0,0,0,.08); }
-  .row { display: flex; gap: 24px; flex-wrap: wrap; }
-  .models label { display: block; margin: 4px 0; }
-  .go { padding: 10px 20px; border: 0; border-radius: 6px; background: #2e7d32; color: #fff; cursor: pointer; font-size: 15px; }
-  .go:disabled { background: #9aa; cursor: default; }
-  .pick { display: inline-block; padding: 8px 14px; border-radius: 6px; background: #1f3a5f; color: #fff; cursor: pointer; font-size: 14px; }
-  #fname { margin-left: 8px; font-size: 14px; color: #556; }
-  #top { padding: 4px 8px; font-size: 14px; border: 1px solid #b8c2cc; border-radius: 6px; background: #fff; }
-  #preview { image-rendering: pixelated; width: 160px; height: 240px; object-fit: contain; background: #000; border-radius: 6px; }
-  .bar { display: flex; align-items: center; gap: 8px; margin: 4px 0; font-size: 14px; }
-  .bar .name { width: 170px; }
-  .bar .track { flex: 1; background: #e6ebf0; height: 14px; border-radius: 7px; overflow: hidden; }
-  .bar .fill { height: 100%; background: #1f3a5f; }
-  .bar.top .fill { background: #2e7d32; }
-  .bar .val { width: 56px; text-align: right; }
-  .note { padding: 10px 14px; border-radius: 8px; margin-bottom: 16px; font-size: 14px; }
-  .note.ok { background: #e3f3e5; color: #1b5e20; }
-  .note.warn { background: #fff4d6; color: #7a5200; }
-  .lowconf { background: #fff4d6; color: #7a5200; padding: 6px 10px; border-radius: 6px; font-size: 13px; margin: 6px 0 10px; }
-  .err { color: #b3261e; }
-  .group h3 { margin: 18px 0 4px; }
-  .group .gnote { margin: 0 0 10px; font-size: 14px; color: #556; }
-  .figs { display: grid; grid-template-columns: repeat(auto-fill, minmax(420px, 1fr)); gap: 14px; }
-  .figs figure { margin: 0; background: #fff; border-radius: 10px; padding: 10px; box-shadow: 0 1px 3px rgba(0,0,0,.08); }
-  .figs img { width: 100%; display: block; }
-  .figs figcaption { font-size: 13px; color: #334; margin-top: 8px; }
-  .figs figcaption b { display: block; margin-bottom: 2px; }
-  .more { font-size: 12px; color: #556; }
-  .hidden { display: none; }
+/* ---------- Fonts (self-hosted, SIL OFL, see fonts/LICENSE-OFL.txt) ---------- */
+@font-face { font-family: 'IBM Plex Sans'; src: url('fonts/IBMPlexSans.woff2') format('woff2');
+  font-weight: 400 600; font-display: swap; }
+@font-face { font-family: 'IBM Plex Mono'; src: url('fonts/IBMPlexMono-400.woff2') format('woff2');
+  font-weight: 400; font-display: swap; }
+@font-face { font-family: 'IBM Plex Mono'; src: url('fonts/IBMPlexMono-500.woff2') format('woff2');
+  font-weight: 500; font-display: swap; }
+
+/* ---------- Tokens ---------- */
+:root {
+  --bg:        oklch(0.165 0.012 255);
+  --surface:   oklch(0.205 0.013 255);
+  --surface-2: oklch(0.245 0.014 255);
+  --line:      oklch(0.31 0.014 255);
+  --line-soft: oklch(0.26 0.013 255);
+  --ink:       oklch(0.95 0.006 255);
+  --muted:     oklch(0.72 0.012 255);
+  --faint:     oklch(0.56 0.012 255);
+  --hot:       oklch(0.74 0.165 52);   /* faulty  – warm end of the thermal scale */
+  --hot-bg:    oklch(0.74 0.165 52 / 0.14);
+  --cool:      oklch(0.80 0.095 200);  /* normal  – cool end */
+  --cool-bg:   oklch(0.80 0.095 200 / 0.13);
+  --caution:   oklch(0.85 0.13 88);
+  --caution-bg:oklch(0.85 0.13 88 / 0.12);
+  --danger:    oklch(0.68 0.19 25);
+  --radius: 10px;
+  --radius-sm: 6px;
+  --sans: 'IBM Plex Sans', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif;
+  --mono: 'IBM Plex Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { font: 15px/1.5 var(--sans); background: var(--bg); color: var(--ink);
+  -webkit-font-smoothing: antialiased; }
+h1, h2, h3, p { margin: 0; }
+button, select, input { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--cool); outline-offset: 2px; }
+.mono { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+.hidden { display: none !important; }
+
+/* ---------- Top bar ---------- */
+.topbar { display: flex; align-items: center; justify-content: space-between; gap: 24px;
+  padding: 14px 28px; border-bottom: 1px solid var(--line-soft); background: var(--bg);
+  position: sticky; top: 0; z-index: 5; }
+.brand { display: flex; align-items: baseline; gap: 14px; min-width: 0; }
+.brand h1 { font-size: 17px; font-weight: 600; letter-spacing: -0.01em; white-space: nowrap; }
+.brand span { font-size: 13px; color: var(--faint); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tabs { display: flex; gap: 2px; padding: 3px; background: var(--surface); border: 1px solid var(--line-soft);
+  border-radius: 8px; }
+.tabs button { border: 0; background: transparent; padding: 7px 16px; border-radius: 6px; cursor: pointer;
+  font-size: 14px; font-weight: 500; color: var(--muted); min-height: 36px; white-space: nowrap; }
+.tabs .short { display: none; }
+.tabs button:hover { color: var(--ink); }
+.tabs button[aria-selected="true"] { background: var(--surface-2); color: var(--ink);
+  box-shadow: inset 0 0 0 1px var(--line); }
+
+main { padding: 28px; max-width: 1360px; margin: 0 auto; }
+
+/* ---------- Classify layout ---------- */
+.classify { display: grid; grid-template-columns: 340px minmax(0, 1fr); gap: 28px; align-items: start; }
+.panel { background: var(--surface); border: 1px solid var(--line-soft); border-radius: var(--radius); }
+.input-panel { position: static; }
+.section { padding: 18px 20px; }
+.section + .section { border-top: 1px solid var(--line-soft); }
+.label { font-size: 12px; font-weight: 500; letter-spacing: 0.06em; text-transform: uppercase; color: var(--faint);
+  margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; }
+
+/* Drop zone / preview */
+.drop { display: grid; place-items: center; text-align: center; min-height: 200px; padding: 20px;
+  border: 1.5px dashed var(--line); border-radius: var(--radius-sm); cursor: pointer;
+  background: oklch(0.185 0.012 255); transition: border-color .15s, background .15s; }
+.drop:hover, .drop.over { border-color: var(--cool); background: oklch(0.2 0.02 220); }
+.drop strong { display: block; font-weight: 500; margin-bottom: 4px; }
+.drop small { color: var(--faint); font-size: 13px; }
+.preview { display: grid; grid-template-columns: auto 1fr; gap: 18px; align-items: stretch; }
+.preview canvas { width: 132px; height: 220px; image-rendering: pixelated; border-radius: 4px; display: block;
+  background: #000; }
+.scale { display: grid; grid-template-columns: 10px 1fr; gap: 8px; }
+.scale .bar { border-radius: 3px; background: linear-gradient(to top,
+  #000004, #1b0c41 12.5%, #4a0c6b 25%, #781c6d 37.5%, #a52c60 50%, #cf4446 62.5%, #ed6925 75%, #fb9b06 87.5%, #fcffa4); }
+.scale.gray .bar { background: linear-gradient(to top, #000, #fff); }
+.scale .ticks { display: flex; flex-direction: column; justify-content: space-between; font-size: 12px; color: var(--faint); }
+.file-meta { margin-top: 14px; display: flex; justify-content: space-between; gap: 12px; font-size: 13px; }
+.file-meta .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); }
+.file-meta .dims { color: var(--faint); white-space: nowrap; }
+.linkbtn { background: none; border: 0; padding: 0; color: var(--cool); cursor: pointer; font-size: 13px; font-weight: 500;
+  text-transform: none; letter-spacing: 0; }
+.linkbtn:hover { text-decoration: underline; }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
+.seg button { border: 0; background: transparent; padding: 3px 10px; font-size: 12px; color: var(--muted); cursor: pointer;
+  text-transform: none; letter-spacing: 0; }
+.seg button[aria-pressed="true"] { background: var(--surface-2); color: var(--ink); }
+
+/* Sample picker */
+.samples { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px 8px; }
+.sample-cls { display: grid; gap: 4px; min-width: 0; }
+.sample-cls .pair { display: flex; gap: 4px; }
+.sample-cls .n { font-size: 11px; color: var(--faint); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.thumb { border: 0; padding: 0; background: #000; cursor: pointer; border-radius: 3px; flex: 1; line-height: 0;
+  outline: 1.5px solid transparent; outline-offset: 1px; transition: outline-color .12s, transform .12s; }
+.thumb canvas { width: 100%; aspect-ratio: 24 / 40; image-rendering: pixelated; display: block; border-radius: 3px; }
+.thumb:hover { outline-color: var(--line); transform: translateY(-1px); }
+.thumb[aria-pressed="true"] { outline-color: var(--cool); }
+.hint { font-size: 12.5px; color: var(--faint); margin-top: 12px; }
+.truth { font-size: 12.5px; }
+.truth.right { color: var(--cool); }
+.truth.wrong { color: var(--hot); }
+.file-meta .truth-line { color: var(--muted); }
+
+/* Model toggles */
+.model-opt { display: grid; grid-template-columns: 18px 1fr; gap: 12px; align-items: start; padding: 8px 12px; margin: 0 -12px;
+  border-radius: var(--radius-sm); cursor: pointer; }
+.model-opt:hover { background: var(--surface-2); }
+.model-opt input { appearance: none; width: 18px; height: 18px; margin: 2px 0 0; border: 1.5px solid var(--line);
+  border-radius: 4px; display: grid; place-items: center; cursor: pointer; background: var(--bg); }
+.model-opt input:checked { background: var(--cool); border-color: var(--cool); }
+.model-opt input:checked::after { content: ''; width: 9px; height: 5px; border: solid var(--bg); border-width: 0 0 2px 2px;
+  transform: translateY(-1px) rotate(-45deg); }
+.model-opt .t { font-weight: 500; font-size: 14px; }
+.model-opt .s { font-size: 12.5px; color: var(--faint); line-height: 1.35; }
+
+.run-row { display: flex; gap: 10px; align-items: center; }
+.topk { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); white-space: nowrap; }
+.topk select { background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; min-height: 40px; }
+.go { flex: 1; min-height: 44px; border: 0; border-radius: 8px; background: var(--ink); color: var(--bg); font-weight: 600;
+  cursor: pointer; transition: opacity .15s, transform .05s; }
+.go:hover:not(:disabled) { opacity: .9; }
+.go:active:not(:disabled) { transform: translateY(1px); }
+.go:disabled { opacity: .35; cursor: default; }
+.status { margin-top: 10px; font-size: 13px; color: var(--faint); min-height: 20px; }
+.err { color: var(--danger); }
+
+/* ---------- Results ---------- */
+.empty { padding: 56px 40px; }
+.empty h2 { font-size: 22px; font-weight: 600; letter-spacing: -0.015em; margin-bottom: 10px; }
+.empty p { color: var(--muted); max-width: 60ch; }
+.empty ol { margin: 22px 0 0; padding: 0; list-style: none; display: grid; gap: 10px; counter-reset: s; max-width: 60ch; }
+.empty li { counter-increment: s; display: grid; grid-template-columns: 28px 1fr; color: var(--muted); font-size: 14px; }
+.empty li::before { content: counter(s); font-family: var(--mono); color: var(--faint); }
+
+.verdict { display: grid; grid-template-columns: 1fr auto; gap: 8px 24px; align-items: end; padding: 22px 24px;
+  margin-bottom: 18px; border-radius: var(--radius); border: 1px solid var(--line-soft); background: var(--surface); }
+.verdict .k { font-size: 12px; font-weight: 500; letter-spacing: .06em; text-transform: uppercase; color: var(--faint); }
+.verdict .cls { font-size: 30px; font-weight: 600; letter-spacing: -0.02em; line-height: 1.15; }
+.verdict .sub { color: var(--muted); font-size: 14px; }
+.verdict .votes { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+.verdict.split { border-color: oklch(0.85 0.13 88 / 0.45); background: linear-gradient(var(--caution-bg), var(--caution-bg)), var(--surface); }
+.verdict.split .cls { color: var(--caution); }
+
+.pill { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 999px; font-size: 12.5px;
+  font-weight: 500; white-space: nowrap; }
+.pill::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+.pill.fault { color: var(--hot); background: var(--hot-bg); }
+.pill.ok { color: var(--cool); background: var(--cool-bg); }
+.pill.vote { color: var(--muted); background: var(--surface-2); }
+.pill.vote::before { display: none; }
+
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; }
+.mcard { display: flex; flex-direction: column; background: var(--surface); border: 1px solid var(--line-soft);
+  border-radius: var(--radius); overflow: hidden; animation: rise .25s ease-out both; }
+.mcard header { padding: 14px 16px 12px; border-bottom: 1px solid var(--line-soft); }
+.mcard header .t { font-weight: 600; font-size: 14px; }
+.mcard header .s { font-size: 12.5px; color: var(--faint); line-height: 1.35; }
+.mcard .body { padding: 16px; flex: 1; }
+.pred { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+.pred .cls { font-size: 18px; font-weight: 600; letter-spacing: -0.01em; line-height: 1.25; min-width: 0; overflow-wrap: anywhere; }
+.pred .conf { font-family: var(--mono); font-size: 18px; font-weight: 500; }
+.pred-meta { display: flex; gap: 8px; align-items: center; margin: 8px 0 16px; flex-wrap: wrap; }
+.lowconf { font-size: 12.5px; color: var(--caution); }
+.bars { display: grid; gap: 9px; }
+.b { display: grid; grid-template-columns: 1fr auto; gap: 3px 10px; font-size: 13px; }
+.b .n { color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.b .v { font-family: var(--mono); font-size: 12.5px; color: var(--muted); }
+.b .track { grid-column: 1 / -1; height: 6px; border-radius: 3px; background: var(--surface-2); overflow: hidden; }
+.b .fill { height: 100%; border-radius: 3px; background: var(--line); transform-origin: left; animation: grow .45s ease-out both; }
+.b.top .n { color: var(--ink); }
+.b.top .v { color: var(--ink); }
+.b.top.fault .fill { background: var(--hot); }
+.b.top.ok .fill { background: var(--cool); }
+.mcard footer { padding: 12px 16px; border-top: 1px solid var(--line-soft); background: oklch(0.19 0.012 255); }
+.mcard footer .k { font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--faint); margin-bottom: 6px; }
+.metrics { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; margin: 0; }
+.metrics div { display: grid; }
+.metrics dt { font-size: 11.5px; color: var(--faint); }
+.metrics dd { margin: 0; font-family: var(--mono); font-size: 13.5px; }
+.mcard.error .body { color: var(--danger); font-size: 14px; }
+
+.skel { height: 260px; border-radius: var(--radius); border: 1px solid var(--line-soft);
+  background: linear-gradient(100deg, var(--surface) 30%, var(--surface-2) 50%, var(--surface) 70%) 0 0 / 300% 100%;
+  animation: shimmer 1.2s linear infinite; }
+
+@keyframes rise { from { opacity: 0; transform: translateY(6px); } }
+@keyframes grow { from { transform: scaleX(0); } }
+@keyframes shimmer { to { background-position: -300% 0; } }
+
+/* ---------- Training results ---------- */
+.results-head { display: flex; justify-content: space-between; align-items: end; gap: 24px; margin-bottom: 18px; }
+.results-head h2 { font-size: 22px; font-weight: 600; letter-spacing: -0.015em; }
+.results-head p { color: var(--muted); font-size: 14px; max-width: 70ch; }
+.table-wrap { overflow-x: auto; margin-bottom: 40px; }
+table { width: 100%; border-collapse: collapse; font-size: 14px; }
+th, td { padding: 12px 16px; text-align: right; border-bottom: 1px solid var(--line-soft); white-space: nowrap; }
+th:first-child, td:first-child { text-align: left; }
+thead th { font-size: 12px; font-weight: 500; letter-spacing: .04em; text-transform: uppercase; color: var(--faint); }
+tbody tr:last-child td { border-bottom: 0; }
+td .sd { color: var(--faint); font-size: 12px; margin-left: 4px; }
+td.best { color: var(--ink); font-weight: 500; }
+td.best::after { content: ' ●'; font-size: 9px; color: var(--cool); vertical-align: middle; }
+td .tag { color: var(--faint); font-size: 13px; }
+
+.group { margin-bottom: 40px; }
+.group-head { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px; margin-bottom: 14px; padding-bottom: 10px;
+  border-bottom: 1px solid var(--line-soft); }
+.group-head h3 { font-size: 17px; font-weight: 600; }
+.group-head p { color: var(--faint); font-size: 14px; }
+.figs { display: grid; grid-template-columns: repeat(auto-fill, minmax(380px, 1fr)); gap: 16px; }
+.fig { margin: 0; display: flex; flex-direction: column; background: var(--surface); border: 1px solid var(--line-soft);
+  border-radius: var(--radius); overflow: hidden; }
+.fig button { all: unset; cursor: zoom-in; display: block; background: #fff; padding: 10px; }
+.fig button:focus-visible { outline: 2px solid var(--cool); outline-offset: -2px; }
+.fig img { width: 100%; height: 260px; object-fit: contain; display: block; }
+.fig figcaption { padding: 14px 16px 16px; font-size: 13.5px; color: var(--muted); }
+.fig figcaption b { display: block; color: var(--ink); font-weight: 600; font-size: 14px; margin-bottom: 4px; }
+details.more summary { cursor: pointer; font-weight: 600; padding: 6px 0; }
+details.more summary span { color: var(--faint); font-weight: 400; }
+details.more .figs { margin-top: 14px; }
+
+dialog.lightbox { border: 0; padding: 0; background: transparent; max-width: min(1200px, 94vw); max-height: 94vh; color: var(--ink); }
+dialog.lightbox::backdrop { background: oklch(0.12 0.01 255 / 0.96); }
+dialog.lightbox img { display: block; max-width: 100%; max-height: 80vh; margin: 0 auto; background: #fff; border-radius: 8px; padding: 12px; }
+dialog.lightbox .cap { display: flex; justify-content: space-between; gap: 20px; align-items: start; margin-top: 12px; }
+dialog.lightbox .cap p { color: var(--muted); font-size: 14px; max-width: 80ch; }
+dialog.lightbox .cap b { color: var(--ink); display: block; }
+dialog.lightbox .close { background: var(--surface-2); border: 1px solid var(--line); border-radius: 6px; padding: 6px 14px;
+  cursor: pointer; min-height: 36px; }
+
+/* ---------- Responsive / motion ---------- */
+@media (max-width: 960px) {
+  .classify { grid-template-columns: 1fr; }
+  .brand span { display: none; }
+  main { padding: 20px 16px; }
+  .topbar { padding: 12px 16px; }
+  .figs { grid-template-columns: 1fr; }
+  .verdict { grid-template-columns: 1fr; }
+  .verdict .votes { justify-content: flex-start; }
+}
+@media (max-width: 560px) {
+  .topbar { gap: 12px; }
+  .brand h1 { font-size: 15px; }
+  .tabs button { padding: 6px 10px; font-size: 13px; }
+  .tabs .long { display: none; }
+  .tabs .short { display: inline; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
 </style>
 </head>
 <body>
-<header><h1>Solar Panel Defect Classification (InfraredSolarModules)</h1></header>
-<nav>
-  <button id="tab-predict" class="active">Classification</button>
-  <button id="tab-results">Training Results</button>
-</nav>
+<header class="topbar">
+  <div class="brand">
+    <h1>Thermal Fault Classifier</h1>
+    <span>InfraredSolarModules · 12 classes · standard vs. class-weighted training</span>
+  </div>
+  <nav class="tabs" role="tablist">
+    <button id="tab-predict" role="tab" aria-selected="true" aria-controls="predict">Classify</button>
+    <button id="tab-results" role="tab" aria-selected="false" aria-controls="results"><span class="long">Training results</span><span class="short">Results</span></button>
+  </nav>
+</header>
+
 <main>
-  <section id="predict">
-    <div class="card row">
-      <div>
-        <h3>1. Image</h3>
-        <label class="pick" for="file">Choose image</label><span id="fname">No file selected</span>
+  <!-- ================= Classify ================= -->
+  <section id="predict" class="classify" role="tabpanel">
+    <aside class="panel input-panel">
+      <div class="section">
+        <div class="label">
+          <span>Module image</span>
+          <span id="view-toggle" class="seg hidden">
+            <button type="button" data-view="thermal" aria-pressed="true">Thermal</button>
+            <button type="button" data-view="gray" aria-pressed="false">Raw</button>
+          </span>
+        </div>
+        <label id="drop" class="drop" for="file">
+          <span>
+            <strong>Drop an infrared image here</strong>
+            <small>or click to browse · JPG / PNG, e.g. a 24 × 40 module crop</small>
+          </span>
+        </label>
         <input type="file" id="file" accept="image/*" hidden />
-        <p><img id="preview" class="hidden" alt="Preview" /></p>
+        <div id="preview" class="hidden">
+          <div class="preview">
+            <canvas id="canvas" width="24" height="40" aria-label="Uploaded image preview"></canvas>
+            <div class="scale" id="scale">
+              <div class="bar"></div>
+              <div class="ticks"><span>hot</span><span>relative intensity</span><span>cool</span></div>
+            </div>
+          </div>
+          <div class="file-meta">
+            <span class="name" id="fname"></span>
+            <span class="dims mono" id="fdims"></span>
+          </div>
+          <div class="file-meta hidden" id="truth-row"><span class="truth-line">True label: <b id="truth-label"></b></span></div>
+          <div style="margin-top:10px"><label class="linkbtn" for="file" tabindex="0" id="replace">Choose another image</label></div>
+        </div>
       </div>
-      <div class="models">
-        <h3>2. Models</h3>
-        <div id="models">Loading models…</div>
-        <p>Top classes:
-          <select id="top">
-            <option value="1">1</option>
-            <option value="2">2</option>
-            <option value="3" selected>3</option>
-            <option value="4">4</option>
-            <option value="5">5</option>
-            <option value="6">6</option>
-            <option value="7">7</option>
-            <option value="8">8</option>
-            <option value="9">9</option>
-            <option value="10">10</option>
-            <option value="11">11</option>
-            <option value="12">12</option>
-          </select>
-        </p>
-        <button class="go" id="run" disabled>Detect defect</button>
-        <p id="status"></p>
+
+      <div class="section">
+        <div class="label"><span>Or try a test-set sample</span></div>
+        <div id="samples" class="samples"><span class="status">Loading samples…</span></div>
+        <p class="hint">Randomly drawn from the held-out test set (2 per class), so the models never trained on them. Click one to classify it.</p>
+      </div>
+
+      <div class="section">
+        <div class="label"><span>Models</span><button type="button" class="linkbtn" id="toggle-all">Clear all</button></div>
+        <div id="models"><span class="status">Loading models…</span></div>
+      </div>
+
+      <div class="section">
+        <div class="run-row">
+          <label class="topk">Top
+            <select id="top" aria-label="Number of classes to show">
+              <option>1</option><option>2</option><option selected>3</option><option>4</option><option>5</option><option>12</option>
+            </select>
+          </label>
+          <button class="go" id="run" disabled>Classify</button>
+        </div>
+        <p class="status" id="status" aria-live="polite"></p>
+      </div>
+    </aside>
+
+    <div id="out">
+      <div class="panel empty">
+        <h2>Compare how each model reads a module</h2>
+        <p>Upload one thermal image of a solar module. Every selected model classifies it independently, so you can see where
+          standard and class-weighted training, and the custom CNN and ResNet-18, agree or disagree.</p>
+        <ol>
+          <li>Drop an image on the left, or pick one of the test-set samples. It is shown in false colour, scaled to its own minimum and maximum.</li>
+          <li>Pick the models to compare and how many top classes to list.</li>
+          <li>Read the consensus first. When models disagree or confidence is low, inspect the module manually.</li>
+        </ol>
       </div>
     </div>
-    <div id="out"></div>
   </section>
 
-  <section id="results" class="hidden">
-    <div id="figs">Loading…</div>
+  <!-- ================= Training results ================= -->
+  <section id="results" class="hidden" role="tabpanel">
+    <div class="results-head">
+      <div>
+        <h2>Main experiment</h2>
+        <p>Mean ± standard deviation over 5 seeds on the 3,000-image test set. Class weighting uses inverse class frequency.
+          <span style="color:var(--cool)">●</span> marks the best value per column.</p>
+      </div>
+    </div>
+    <div class="panel table-wrap" id="summary"><p class="section status">Loading…</p></div>
+    <div id="figs"><p class="status">Loading figures…</p></div>
   </section>
 </main>
 
+<dialog class="lightbox" id="lightbox">
+  <img id="lb-img" alt="" />
+  <div class="cap">
+    <p id="lb-cap"></p>
+    <button class="close" id="lb-close">Close</button>
+  </div>
+</dialog>
+
 <script>
 const $ = (id) => document.getElementById(id);
-let file = null;
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const pct = (x, d = 1) => (x * 100).toFixed(d) + '%';
 const LOW_CONF = 0.6;
+let file = null;
+let MODELS = [];
 
 // Display names, in the order the models are listed.
 const NAMES = {
-  best_standard_cnn: 'CNN (standard training)',
-  best_weighted_cnn: 'CNN (class-weighted training)',
-  best_standard_resnet18: 'ResNet18 (standard training, transfer learning)',
-  best_weighted_resnet18: 'ResNet18 (class-weighted training, transfer learning)'
+  best_standard_cnn: 'CNN · standard',
+  best_weighted_cnn: 'CNN · class-weighted',
+  best_standard_resnet18: 'ResNet-18 · standard',
+  best_weighted_resnet18: 'ResNet-18 · class-weighted'
 };
 const ORDER = Object.keys(NAMES);
 const rank = (id) => (ORDER.includes(id) ? ORDER.indexOf(id) : ORDER.length);
+const nameOf = (id) => NAMES[id] || id;
+
+function describe(m) {
+  const arch = m.model === 'resnet18' ? 'Pretrained ResNet-18' : m.model === 'cnn' ? 'Custom CNN' : (m.model || '');
+  return `${arch} · ${lossText(m)}`;
+}
+function lossText(m) {
+  if (m.loss !== 'weighted') return 'no class weights';
+  return m.weight_power === 0.5 ? '√ class weights' : m.weight_power === 1 ? 'inverse-frequency weights' : `weights ^${m.weight_power}`;
+}
 
 // ---------- Tabs ----------
 function showTab(name) {
   $('predict').classList.toggle('hidden', name !== 'predict');
   $('results').classList.toggle('hidden', name !== 'results');
-  $('tab-predict').classList.toggle('active', name === 'predict');
-  $('tab-results').classList.toggle('active', name === 'results');
-  if (name === 'results') loadFigures();
+  $('tab-predict').setAttribute('aria-selected', name === 'predict');
+  $('tab-results').setAttribute('aria-selected', name === 'results');
+  if (name === 'results') loadResults();
 }
 $('tab-predict').onclick = () => showTab('predict');
 $('tab-results').onclick = () => showTab('results');
@@ -120,74 +417,231 @@ async function loadModels() {
   try {
     const r = await fetch('/api/models');
     if (!r.ok) throw new Error('HTTP ' + r.status);
-    const d = await r.json();
-    d.models.sort((a, b) => rank(a.id) - rank(b.id) || a.id.localeCompare(b.id));
-    $('models').innerHTML = d.models.map((m) =>
-      `<label><input type="checkbox" value="${m.id}" checked> ${NAMES[m.id] || m.id}</label>`
-    ).join('');
+    MODELS = (await r.json()).models.sort((a, b) => rank(a.id) - rank(b.id) || a.id.localeCompare(b.id));
+    if (!MODELS.length) { $('models').innerHTML = '<span class="status">No models found in the models folder.</span>'; return; }
+    $('models').innerHTML = MODELS.map((m) => `
+      <label class="model-opt">
+        <input type="checkbox" value="${esc(m.id)}" checked>
+        <span><span class="t">${esc(nameOf(m.id))}</span><br><span class="s">${esc(describe(m))}</span></span>
+      </label>`).join('');
+    $('models').onchange = updateRun;
+    updateRun();
   } catch (e) {
-    $('models').innerHTML = `<span class="err">Failed to load models: ${e.message}</span>`;
+    $('models').innerHTML = `<span class="err">Could not load models: ${esc(e.message)}</span>`;
   }
 }
-
-// ---------- File selection ----------
-$('file').onchange = (e) => {
-  file = e.target.files[0] || null;
-  $('run').disabled = !file;
-  $('fname').textContent = file ? file.name : 'No file selected';
-  if (file) { $('preview').src = URL.createObjectURL(file); $('preview').classList.remove('hidden'); }
+const selected = () => [...document.querySelectorAll('#models input:checked')].map((c) => c.value);
+function updateRun() {
+  const n = selected().length;
+  $('run').disabled = !file || !n;
+  $('toggle-all').textContent = n ? 'Clear all' : 'Select all';
+}
+$('toggle-all').onclick = () => {
+  const boxes = [...document.querySelectorAll('#models input')];
+  const on = !boxes.some((b) => b.checked);
+  boxes.forEach((b) => { b.checked = on; });
+  updateRun();
 };
 
-// ---------- Prediction results ----------
-function banner(data) {
-  const ids = Object.keys(data.results).filter((i) => !data.results[i].error);
-  if (ids.length < 2) return '';
-  const preds = ids.map((i) => data.results[i].prediction);
-  const same = preds.every((p) => p === preds[0]);
-  return same
-    ? `<div class="note ok">All selected models agree: <b>${preds[0]}</b></div>`
-    : `<div class="note warn"><b>Models disagree.</b> Manual inspection is recommended.</div>`;
+// ---------- Image input + thermal preview ----------
+// Inferno colour map (matplotlib), 9 stops.
+const INFERNO = [[0,0,4],[27,12,65],[74,12,107],[120,28,109],[165,44,96],[207,68,70],[237,105,37],[251,155,6],[252,255,164]];
+function inferno(t) {
+  const x = Math.min(1, Math.max(0, t)) * (INFERNO.length - 1);
+  const i = Math.min(INFERNO.length - 2, Math.floor(x)), f = x - i;
+  return INFERNO[i].map((c, k) => c + (INFERNO[i + 1][k] - c) * f);
+}
+let view = 'thermal';
+let sourceImg = null;
+let truth = null;          // true label when a test-set sample is shown
+const SAMPLE_IMGS = [];    // [canvas, Image] pairs of the sample thumbnails
+
+// Draw an image onto a canvas, optionally false-coloured (scaled to the image's own range).
+function render(cv, img, mode) {
+  const w = img.naturalWidth, h = img.naturalHeight;
+  cv.width = w; cv.height = h;
+  const ctx = cv.getContext('2d');
+  ctx.drawImage(img, 0, 0);
+  if (mode !== 'thermal') return;
+  const d = ctx.getImageData(0, 0, w, h), p = d.data;
+  let lo = 255, hi = 0;
+  const lum = new Float32Array(w * h);
+  for (let i = 0; i < lum.length; i++) {
+    const v = 0.299 * p[4 * i] + 0.587 * p[4 * i + 1] + 0.114 * p[4 * i + 2];
+    lum[i] = v; lo = Math.min(lo, v); hi = Math.max(hi, v);
+  }
+  const span = hi - lo || 1;
+  for (let i = 0; i < lum.length; i++) {
+    const [r, g, b] = inferno((lum[i] - lo) / span);
+    p[4 * i] = r; p[4 * i + 1] = g; p[4 * i + 2] = b;
+  }
+  ctx.putImageData(d, 0, 0);
 }
 
-function renderResults(data) {
-  const entries = Object.entries(data.results).sort(([a], [b]) => rank(a) - rank(b));
-  const cards = entries.map(([id, r]) => {
-    if (r.error) return `<div class="card"><h3>${NAMES[id] || id}</h3><p class="err">${r.error}</p></div>`;
-    const rows = r.top.map((it, i) => {
-      const pct = it.probability * 100;
-      return `<div class="bar ${i === 0 ? 'top' : ''}"><span class="name">${it.class}</span>
-        <span class="track"><span class="fill" style="width:${pct.toFixed(1)}%;display:block"></span></span>
-        <span class="val">${pct.toFixed(1)}%</span></div>`;
-    }).join('');
-    const verdict = r.is_faulty ? 'Faulty' : 'Not faulty';
-    const low = r.confidence < LOW_CONF
-      ? `<div class="lowconf">Low confidence (below ${LOW_CONF * 100}%). Manual inspection recommended.</div>` : '';
-    return `<div class="card"><h3>${NAMES[id] || id}</h3>
-      <p>Prediction: <b>${r.prediction}</b> (${(r.confidence * 100).toFixed(1)}%), ${verdict}</p>${low}${rows}</div>`;
-  }).join('');
-  return banner(data) + cards;
+function drawPreview() {
+  SAMPLE_IMGS.forEach(([cv, img]) => render(cv, img, view));
+  if (!sourceImg) return;
+  const cv = $('canvas');
+  render(cv, sourceImg, view);
+  // Keep the module's aspect ratio inside a fixed-height preview.
+  cv.style.height = '220px'; cv.style.width = Math.round(220 * sourceImg.naturalWidth / sourceImg.naturalHeight) + 'px';
+  $('scale').classList.toggle('gray', view === 'gray');
+}
+$('view-toggle').onclick = (e) => {
+  const b = e.target.closest('button'); if (!b) return;
+  view = b.dataset.view;
+  $('view-toggle').querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', x === b));
+  drawPreview();
+};
+
+function setFile(f, sample = null) {
+  if (!f || !f.type.startsWith('image/')) { $('status').innerHTML = '<span class="err">Please choose an image file.</span>'; return; }
+  file = f;
+  truth = sample ? sample.label : null;
+  document.querySelectorAll('.thumb').forEach((t) => t.setAttribute('aria-pressed', !!sample && t.dataset.file === sample.file));
+  $('truth-row').classList.toggle('hidden', !truth);
+  $('truth-label').textContent = truth || '';
+  const img = new Image();
+  img.onload = () => {
+    sourceImg = img;
+    $('drop').classList.add('hidden');
+    $('preview').classList.remove('hidden');
+    $('view-toggle').classList.remove('hidden');
+    $('fname').textContent = sample ? `Test image #${sample.id}` : f.name;
+    $('fdims').textContent = `${img.naturalWidth} × ${img.naturalHeight} px`;
+    drawPreview();
+  };
+  img.src = URL.createObjectURL(f);
+  $('status').textContent = '';
+  updateRun();
+}
+$('file').onchange = (e) => { setFile(e.target.files[0]); e.target.value = ''; };
+$('replace').onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('file').click(); } };
+['dragenter', 'dragover'].forEach((ev) => document.addEventListener(ev, (e) => { e.preventDefault(); $('drop').classList.add('over'); }));
+['dragleave', 'drop'].forEach((ev) => document.addEventListener(ev, (e) => { e.preventDefault(); $('drop').classList.remove('over'); }));
+document.addEventListener('drop', (e) => { if (e.dataTransfer.files.length) { showTab('predict'); setFile(e.dataTransfer.files[0]); } });
+
+// ---------- Test-set samples ----------
+let SAMPLES = [];
+async function loadSamples() {
+  try {
+    const r = await fetch('samples/samples.json');
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    SAMPLES = (await r.json()).samples;
+    const byClass = {};
+    SAMPLES.forEach((s) => { (byClass[s.label] = byClass[s.label] || []).push(s); });
+    $('samples').innerHTML = Object.entries(byClass).map(([label, items]) => `
+      <div class="sample-cls">
+        <div class="pair">${items.map((s) => `<button type="button" class="thumb" data-file="${esc(s.file)}" aria-pressed="false"
+            title="${esc(label)} · test image #${s.id}" aria-label="${esc(label)} sample, test image ${s.id}"><canvas></canvas></button>`).join('')}</div>
+        <span class="n" title="${esc(label)}">${esc(label)}</span>
+      </div>`).join('');
+    document.querySelectorAll('.thumb').forEach((btn) => {
+      const img = new Image();
+      img.onload = () => { const cv = btn.querySelector('canvas'); SAMPLE_IMGS.push([cv, img]); render(cv, img, view); };
+      img.src = 'samples/' + encodeURIComponent(btn.dataset.file);
+    });
+  } catch (e) {
+    $('samples').innerHTML = `<span class="status">No samples available (${esc(e.message)}).</span>`;
+  }
+}
+$('samples').onclick = async (e) => {
+  const btn = e.target.closest('.thumb'); if (!btn) return;
+  const s = SAMPLES.find((x) => x.file === btn.dataset.file);
+  try {
+    const blob = await (await fetch('samples/' + encodeURIComponent(s.file))).blob();
+    setFile(new File([blob], s.file, { type: blob.type || 'image/jpeg' }), s);
+    if (selected().length) $('run').click();
+  } catch (err) {
+    $('status').innerHTML = `<span class="err">Could not load the sample: ${esc(err.message)}</span>`;
+  }
+};
+
+// ---------- Prediction ----------
+function verdict(results, label) {
+  const ok = Object.values(results).filter((r) => !r.error);
+  if (!ok.length) return '';
+  const nRight = label ? ok.filter((r) => r.prediction === label).length : 0;
+  const truthLine = label ? `<div class="sub">True label: <b>${esc(label)}</b> · ${nRight} of ${ok.length} model${ok.length > 1 ? 's' : ''} correct</div>` : '';
+  const votes = {};
+  ok.forEach((r) => { votes[r.prediction] = (votes[r.prediction] || 0) + 1; });
+  const ranked = Object.entries(votes).sort((a, b) => b[1] - a[1]);
+  const [lead, n] = ranked[0];
+  const unanimous = ranked.length === 1;
+  const tied = ranked.filter(([, k]) => k === n).map(([c]) => c);
+  const faultyVotes = ok.filter((r) => r.is_faulty).length;
+  const statusPill = faultyVotes === ok.length ? '<span class="pill fault">Faulty</span>'
+    : faultyVotes === 0 ? '<span class="pill ok">Normal</span>'
+    : `<span class="pill vote">${faultyVotes} of ${ok.length} say faulty</span>`;
+  if (ok.length === 1) {
+    return `<div class="verdict"><div><div class="k">Prediction</div><div class="cls">${esc(lead)}</div>${truthLine}</div>
+      <div class="votes">${statusPill}</div></div>`;
+  }
+  const splitText = tied.length > 1
+    ? `Tied between ${tied.map(esc).join(' and ')}. Manual inspection recommended.`
+    : `Most common answer: ${esc(lead)} (${n} of ${ok.length}). Manual inspection recommended.`;
+  return unanimous
+    ? `<div class="verdict"><div><div class="k">Consensus</div><div class="cls">${esc(lead)}</div>
+         <div class="sub">All ${ok.length} models agree.</div>${truthLine}</div><div class="votes">${statusPill}</div></div>`
+    : `<div class="verdict split"><div><div class="k">No consensus</div><div class="cls">Models disagree</div>
+         <div class="sub">${splitText}</div>${truthLine}</div>
+         <div class="votes">${ranked.map(([c, k]) => `<span class="pill vote">${k} × ${esc(c)}</span>`).join('')}${statusPill}</div></div>`;
+}
+
+function card(id, r, i, label) {
+  const m = MODELS.find((x) => x.id === id) || {};
+  const head = `<header><div class="t">${esc(nameOf(id))}</div><div class="s">${esc(m.model ? lossText(m) : '')}</div></header>`;
+  if (r.error) return `<article class="mcard error" style="animation-delay:${i * 60}ms">${head}<div class="body">${esc(r.error)}</div></article>`;
+  const cls = r.is_faulty ? 'fault' : 'ok';
+  const bars = r.top.map((t, j) => `
+    <div class="b ${j === 0 ? 'top ' + cls : ''}">
+      <span class="n">${esc(t.class)}</span><span class="v">${pct(t.probability)}</span>
+      <span class="track"><span class="fill" style="width:${(t.probability * 100).toFixed(1)}%;display:block;animation-delay:${i * 60 + j * 40}ms"></span></span>
+    </div>`).join('');
+  const tm = m.test_metrics;
+  const foot = tm ? `<footer><div class="k">Test set, this checkpoint</div><dl class="metrics">
+      <div><dt>Macro F1</dt><dd>${tm.macro_f1.toFixed(3)}</dd></div>
+      <div><dt>False alarm</dt><dd>${pct(tm.false_alarm_rate)}</dd></div>
+      <div><dt>Miss rate</dt><dd>${pct(tm.miss_rate)}</dd></div></dl></footer>` : '';
+  const truthMark = !label ? ''
+    : r.prediction === label ? '<span class="truth right">✓ Correct</span>'
+    : `<span class="truth wrong">✗ True: ${esc(label)}</span>`;
+  return `<article class="mcard" style="animation-delay:${i * 60}ms">${head}
+    <div class="body">
+      <div class="pred"><span class="cls">${esc(r.prediction)}</span><span class="conf">${pct(r.confidence)}</span></div>
+      <div class="pred-meta"><span class="pill ${cls}">${r.is_faulty ? 'Faulty' : 'Normal'}</span>${truthMark}
+        ${r.confidence < LOW_CONF ? `<span class="lowconf">Low confidence</span>` : ''}</div>
+      <div class="bars">${bars}</div>
+    </div>${foot}</article>`;
 }
 
 $('run').onclick = async () => {
-  const ids = [...document.querySelectorAll('#models input:checked')].map(c => c.value);
-  if (!file || !ids.length) { $('status').textContent = 'Select an image and at least one model.'; return; }
+  const ids = selected();
+  if (!file || !ids.length) return;
+  const label = truth;   // freeze the true label for this request
   const fd = new FormData();
   fd.append('file', file);
   fd.append('models', ids.join(','));
   fd.append('top', $('top').value);
-  $('status').textContent = 'Processing…'; $('run').disabled = true; $('out').innerHTML = '';
+  $('run').disabled = true; $('run').textContent = 'Classifying…'; $('status').textContent = '';
+  $('out').innerHTML = `<div class="grid">${ids.map(() => '<div class="skel"></div>').join('')}</div>`;
+  const t0 = performance.now();
   try {
     const r = await fetch('/api/predict', { method: 'POST', body: fd });
     const data = await r.json();
-    if (!r.ok) throw new Error(JSON.stringify(data));
-    $('out').innerHTML = renderResults(data);
-    $('status').textContent = 'Done.';
+    if (!r.ok) throw new Error(data.detail || JSON.stringify(data));
+    const entries = Object.entries(data.results).sort(([a], [b]) => rank(a) - rank(b));
+    $('out').innerHTML = verdict(data.results, label) + `<div class="grid">${entries.map(([id, res], i) => card(id, res, i, label)).join('')}</div>`;
+    $('status').textContent = `${entries.length} model${entries.length > 1 ? 's' : ''} · ${Math.round(performance.now() - t0)} ms`;
   } catch (e) {
-    $('status').innerHTML = `<span class="err">Error: ${e.message}</span>`;
-  } finally { $('run').disabled = false; }
+    $('out').innerHTML = '';
+    $('status').innerHTML = `<span class="err">Classification failed: ${esc(e.message)}</span>`;
+  } finally {
+    $('run').textContent = 'Classify'; updateRun();
+  }
 };
 
-// ---------- Training results (curated figures) ----------
+// ---------- Training results ----------
 const GROUPS = [
   { title: 'The problem: class imbalance',
     note: 'Why standard training struggles with rare faults.',
@@ -227,7 +681,11 @@ const GROUPS = [
       { f: 'confusion_matrix_cnn_standard.png', t: 'Confusion matrix: CNN (standard training)',
         c: 'Row-normalised confusion matrix over all 12 classes, pooled over 5 seeds. The diagonal shows the share of each true class that was predicted correctly.' },
       { f: 'confusion_matrix_cnn_weighted.png', t: 'Confusion matrix: CNN (class-weighted training)',
-        c: 'Same view for the class-weighted CNN. Compare with the standard CNN to see how weighting shifts predictions for rare classes.' }
+        c: 'Same view for the class-weighted CNN. Compare with the standard CNN to see how weighting shifts predictions for rare classes.' },
+      { f: 'confusion_matrix_resnet18_standard.png', t: 'Confusion matrix: ResNet-18 (standard training)',
+        c: 'Row-normalised confusion matrix of the transfer-learning model, pooled over 5 seeds.' },
+      { f: 'confusion_matrix_resnet18_weighted.png', t: 'Confusion matrix: ResNet-18 (class-weighted training)',
+        c: 'Same view for the class-weighted ResNet-18.' }
     ] },
   { title: 'Explainability',
     note: 'What the model looks at.',
@@ -237,14 +695,46 @@ const GROUPS = [
     ] }
 ];
 
-const figUrl = (n) => '/api/results/figures/' + n;
-const fig = (n, t, c) =>
-  `<figure><a href="${figUrl(n)}" target="_blank" rel="noopener"><img loading="lazy" src="${figUrl(n)}" alt="${t}"></a>
-   <figcaption><b>${t}</b>${c}</figcaption></figure>`;
+const figUrl = (n) => '/api/results/figures/' + encodeURIComponent(n);
+const figHtml = (n, t, c) => `<figure class="fig">
+    <button type="button" data-f="${esc(n)}" data-t="${esc(t)}" data-c="${esc(c)}" aria-label="Enlarge: ${esc(t)}">
+      <img loading="lazy" src="${figUrl(n)}" alt="${esc(t)}"></button>
+    <figcaption><b>${esc(t)}</b>${esc(c)}</figcaption></figure>`;
 
-let figsLoaded = false;
-async function loadFigures() {
-  if (figsLoaded) return;
+const SUMMARY_COLS = [
+  ['accuracy', 'Accuracy', 'max', 3],
+  ['macro_f1', 'Macro F1', 'max', 3],
+  ['macro_recall', 'Macro recall', 'max', 3],
+  ['false_alarm_rate', 'False alarm', 'min', 'pct'],
+  ['miss_rate', 'Miss rate', 'min', 'pct']
+];
+async function loadSummary() {
+  try {
+    const r = await fetch('/api/results/tables/model_comparison.csv');
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    const rows = (await r.json()).rows;
+    const best = {};
+    SUMMARY_COLS.forEach(([k, , dir]) => {
+      const vals = rows.map((x) => +x[k + '_mean']);
+      best[k] = dir === 'max' ? Math.max(...vals) : Math.min(...vals);
+    });
+    const fmt = (v, f) => (f === 'pct' ? pct(v) : v.toFixed(f));
+    const label = (x) => `${x.model === 'resnet18' ? 'ResNet-18' : 'CNN'} <span class="tag">· ${x.loss === 'weighted' ? 'class-weighted' : 'standard'}</span>`;
+    $('summary').innerHTML = `<table><thead><tr><th>Model</th>${SUMMARY_COLS.map(([, h]) => `<th>${h}</th>`).join('')}</tr></thead>
+      <tbody>${rows.map((x) => `<tr><td>${label(x)}</td>${SUMMARY_COLS.map(([k, , , f]) => {
+        const v = +x[k + '_mean'], sd = +x[k + '_std'];
+        return `<td class="mono ${v === best[k] ? 'best' : ''}">${fmt(v, f)}<span class="sd">±${fmt(sd, f)}</span></td>`;
+      }).join('')}</tr>`).join('')}</tbody></table>`;
+  } catch (e) {
+    $('summary').innerHTML = `<p class="section err">Could not load the summary table: ${esc(e.message)}</p>`;
+  }
+}
+
+let resultsLoaded = false;
+async function loadResults() {
+  if (resultsLoaded) return;
+  resultsLoaded = true;
+  loadSummary();
   try {
     const r = await fetch('/api/results/figures');
     if (!r.ok) throw new Error('HTTP ' + r.status);
@@ -253,22 +743,33 @@ async function loadFigures() {
     let html = GROUPS.map((g) => {
       const items = g.items.filter((i) => all.includes(i.f));
       if (!items.length) return '';
-      return `<div class="group"><h3>${g.title}</h3><p class="gnote">${g.note}</p>
-        <div class="figs">${items.map((i) => fig(i.f, i.t, i.c)).join('')}</div></div>`;
+      return `<section class="group"><div class="group-head"><h3>${esc(g.title)}</h3><p>${esc(g.note)}</p></div>
+        <div class="figs">${items.map((i) => figHtml(i.f, i.t, i.c)).join('')}</div></section>`;
     }).join('');
     const rest = all.filter((n) => !used.has(n));
     if (rest.length) {
-      html += `<details class="group"><summary><b>Additional figures (${rest.length})</b></summary>
-        <div class="figs" style="margin-top:12px">${rest.map((n) =>
-          `<figure><a href="${figUrl(n)}" target="_blank" rel="noopener"><img loading="lazy" src="${figUrl(n)}" alt="${n}"></a>
-           <figcaption class="more">${n}</figcaption></figure>`).join('')}</div></details>`;
+      html += `<details class="group more"><summary>Additional figures <span>(${rest.length})</span></summary>
+        <div class="figs">${rest.map((n) => figHtml(n, n.replace(/\.(png|jpe?g)$/i, '').replace(/_/g, ' '), '')).join('')}</div></details>`;
     }
-    $('figs').innerHTML = html;
-    figsLoaded = true;
-  } catch (e) { $('figs').innerHTML = `<span class="err">Error: ${e.message}</span>`; }
+    $('figs').innerHTML = html || '<p class="status">No figures found.</p>';
+  } catch (e) {
+    resultsLoaded = false;
+    $('figs').innerHTML = `<p class="err">Could not load figures: ${esc(e.message)}</p>`;
+  }
 }
 
+// Lightbox
+$('figs').onclick = (e) => {
+  const b = e.target.closest('button[data-f]'); if (!b) return;
+  $('lb-img').src = figUrl(b.dataset.f); $('lb-img').alt = b.dataset.t;
+  $('lb-cap').innerHTML = `<b>${esc(b.dataset.t)}</b>${esc(b.dataset.c)}`;
+  $('lightbox').showModal();
+};
+$('lb-close').onclick = () => $('lightbox').close();
+$('lightbox').onclick = (e) => { if (e.target === $('lightbox')) $('lightbox').close(); };
+
 loadModels();
+loadSamples();
 </script>
 </body>
 </html>
