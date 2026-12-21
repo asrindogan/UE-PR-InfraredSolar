@@ -1,4 +1,5 @@
 ﻿import csv
+import json
 import os
 import sys
 from io import BytesIO
@@ -27,6 +28,8 @@ app.add_middleware(
 )
 
 PREDICTORS: dict[str, Predictor] = {}
+METRICS: dict[str, dict] = {}
+METRIC_KEYS = ("accuracy", "macro_f1", "macro_recall", "false_alarm_rate", "miss_rate")
 
 
 @app.on_event("startup")
@@ -40,6 +43,12 @@ def load_models() -> None:
                 PREDICTORS[folder.name] = Predictor(ckpt, device="cpu")
             except Exception as exc:
                 print(f"Skip {folder.name}: {exc}")
+                continue
+            # Test-set metrics saved next to the checkpoint (optional).
+            metrics_file = folder / "metrics.json"
+            if metrics_file.is_file():
+                m = json.loads(metrics_file.read_text())
+                METRICS[folder.name] = {k: m[k] for k in METRIC_KEYS if k in m}
 
 
 @app.get("/api/models")
@@ -53,6 +62,9 @@ def list_models():
             "loss": cfg.get("loss"),
             "seed": cfg.get("seed"),
             "input_size": cfg.get("input_size"),
+            "aug": cfg.get("aug", "full"),
+            "weight_power": cfg.get("weight_power", 1.0),
+            "test_metrics": METRICS.get(name),
         })
     return {"models": items}
 
