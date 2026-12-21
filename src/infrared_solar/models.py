@@ -71,10 +71,9 @@ class ThermalCNN(nn.Module):
 def _load_imagenet_weights(model: nn.Module) -> None:
     """Load ImageNet weights for ResNet-18.
 
-    Without internet access (e.g. Kaggle with Internet off), place the file
-    ``resnet18-f37072fd.pth`` (from https://download.pytorch.org/models/) in
-    the torch hub cache, in the working directory or in any attached Kaggle
-    input; it is found automatically.
+    Without internet access, place the file ``resnet18-f37072fd.pth``
+    (from https://download.pytorch.org/models/) in the torch hub cache or in
+    the working directory; it is found automatically.
     """
     from pathlib import Path
 
@@ -82,8 +81,6 @@ def _load_imagenet_weights(model: nn.Module) -> None:
     fname = Path(weights.url).name                      # resnet18-f37072fd.pth
     hub = Path(torch.hub.get_dir()) / "checkpoints" / fname
     local = [hub, Path.cwd() / fname]
-    if Path("/kaggle/input").is_dir():
-        local += sorted(Path("/kaggle/input").rglob(fname))
     for p in local:
         if p.is_file():
             model.load_state_dict(torch.load(p, map_location="cpu", weights_only=True))
@@ -93,7 +90,7 @@ def _load_imagenet_weights(model: nn.Module) -> None:
     except Exception as e:  # no internet
         raise RuntimeError(
             f"Could not download the ImageNet weights ({weights.url}). Download {fname} "
-            "elsewhere and attach it (e.g. as a Kaggle dataset), or run with --no-pretrained."
+            "elsewhere and place it in the working directory, or run with --no-pretrained."
         ) from e
 
 

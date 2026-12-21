@@ -20,8 +20,6 @@ PROJECT_ROOT = Path(__file__).resolve().parents[2]
 # the INFRARED_SOLAR_DATA environment variable is given.
 DATA_DIR_CANDIDATES = [
     PROJECT_ROOT / "InfraredSolarModules",
-    Path("/kaggle/input/infrared-solar-modules/InfraredSolarModules"),
-    Path("/kaggle/input/infrared-solar-modules"),
 ]
 
 RESULTS_DIR = PROJECT_ROOT / "results"
@@ -41,18 +39,10 @@ def find_data_dir(explicit: str | os.PathLike | None = None) -> Path:
     for c in candidates:
         if (c / "module_metadata.json").is_file():
             return c
-        # Allow pointing at a parent folder (e.g. a Kaggle input root).
+        # Allow pointing at the parent folder of the extracted dataset.
         nested = list(c.glob("*/module_metadata.json")) if c.is_dir() else []
         if nested:
             return nested[0].parent
-    # Kaggle mounts the dataset at a version-dependent depth, e.g.
-    # /kaggle/input/infrared-solar-modules/2020-02-14_InfraredSolarModules/
-    # InfraredSolarModules/module_metadata.json -> search recursively.
-    kaggle_input = Path("/kaggle/input")
-    if kaggle_input.is_dir():
-        found = sorted(kaggle_input.rglob("module_metadata.json"))
-        if found:
-            return found[0].parent
     raise FileNotFoundError(
         "Could not find module_metadata.json. Pass --data-dir or set "
         "INFRARED_SOLAR_DATA. Tried: " + ", ".join(str(c) for c in candidates)

@@ -1,7 +1,7 @@
 # PyTorch: on CPU-only machines install the CPU build first, e.g.
 #   pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
 # AMD GPU (ROCm):  --index-url https://download.pytorch.org/whl/rocm6.4
-# NVIDIA GPU / Kaggle: the default PyPI build works (Kaggle has it preinstalled).
+# NVIDIA GPU: the default PyPI build works.
 torch>=2.5
 torchvision>=0.20
 numpy>=1.26

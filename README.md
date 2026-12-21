@@ -49,7 +49,7 @@ scripts/
   make_figures.py  figures (results/figures) and CSV tables (results/tables)
   predict.py       classify images with a checkpoint (Predictor class for the web backend)
   export_samples.py  copy random test-set images per class to app/frontend/samples/ for the web demo
-notebooks/InfraredSolar.ipynb   the whole pipeline with explanations (local or Kaggle)
+notebooks/InfraredSolar.ipynb   the whole pipeline with explanations
 ```
 
 ## Web application (Docker)
@@ -137,9 +137,7 @@ Optional training settings (the defaults reproduce the main experiment):
 .venv/bin/python scripts/train.py --losses weighted --weight-power 0.5 --aug flip --out results/probes/wsqrt_flip
 ```
 
-**Compute:** on a 6-core laptop CPU, the custom CNN takes about 1 min per epoch and ResNet-18 about 12 min per epoch. Train ResNet-18 on a GPU (training server or Kaggle GPU). Selecting the GPU is automatic (`cuda` also covers ROCm builds).
-
-**Kaggle:** upload `notebooks/InfraredSolar_kaggle.ipynb`. This is a self-contained copy that writes `src/` itself, so nothing needs to be cloned. Attach the dataset `marcosgabriel/infrared-solar-modules` and select the GPU T4 x2 accelerator. ResNet-18 needs internet for its ImageNet weights; with internet off, attach a dataset containing `resnet18-f37072fd.pth` instead. Run with *Save Version → Save & Run All*; the results are kept in `/kaggle/working/results`. After changing any code, rebuild the notebook with `.venv/bin/python scripts/build_kaggle_notebook.py`.
+**Compute:** on a 6-core laptop CPU, the custom CNN takes about 1 min per epoch and ResNet-18 about 12 min per epoch. Train ResNet-18 on a GPU machine. Selecting the GPU is automatic (`cuda` also covers ROCm builds).
 
 ## Method summary
 
