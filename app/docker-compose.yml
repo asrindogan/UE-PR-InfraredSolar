@@ -8,7 +8,8 @@
       MODELS_DIR: /models
       RESULTS_DIR: /results
     volumes:
-      - ../UE-PR-InfraredSolar:/repo:ro
+      - ../scripts:/repo/scripts:ro
+      - ../src:/repo/src:ro
       - ../models:/models:ro
       - ../results:/results:ro
 

@@ -51,6 +51,52 @@ scripts/
 notebooks/InfraredSolar.ipynb   the whole pipeline with explanations (local or Kaggle)
 ```
 
+## Web application (Docker)
+
+The repository includes a web interface for classifying infrared solar-panel images using three trained models and exploring the experiment results.
+
+### Requirements
+
+- Docker Desktop
+- Docker Compose (included with Docker Desktop)
+
+No local Python or Node.js installation is required to run the web application.
+
+### Start the application
+
+From the repository root, run:
+
+```bash
+docker compose -f app/docker-compose.yml up --build
+```
+
+After the containers start, open:
+
+- **Web application:** http://localhost:5173
+- **Backend API:** http://localhost:8000
+- **API documentation:** http://localhost:8000/docs
+
+### Features
+
+- Upload an infrared solar-panel image and classify it.
+- Compare predictions from three trained models:
+  - ResNet-18 (transfer-learning baseline)
+  - Standard CNN
+  - Class-weighted CNN
+- View predicted classes, confidence scores and top predictions.
+- Detect disagreements between models.
+- Explore training results, evaluation metrics, confusion matrices and Grad-CAM visualisations.
+
+### Stop the application
+
+Press `Ctrl+C` in the terminal running Docker Compose, or run:
+
+```bash
+docker compose -f app/docker-compose.yml down
+```
+
+The trained model checkpoints are stored in `models/`, and the visualisation assets are stored in `results/`. Both directories are included in the repository.
+
 ## Setup
 
 ```bash

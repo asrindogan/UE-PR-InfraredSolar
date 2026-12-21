@@ -3,7 +3,7 @@
 WORKDIR /app
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt \
- && pip install --no-cache-dir torch torchvision --index-url https://download.pytorch.org/whl/cpu
+  && pip install --no-cache-dir torch==2.16.0 torchvision==0.29.2 --index-url https://download.pytorch.org/whl/cpu
 
 COPY main.py .
 ENV PYTHONUNBUFFERED=1
