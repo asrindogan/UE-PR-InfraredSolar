@@ -137,6 +137,7 @@ main { padding: 28px; max-width: 1360px; margin: 0 auto; }
 .go:active:not(:disabled) { transform: translateY(1px); }
 .go:disabled { opacity: .35; cursor: default; }
 .status { margin-top: 10px; font-size: 13px; color: var(--faint); min-height: 20px; }
+#status:empty { display: none; }
 .err { color: var(--danger); }
 
 /* ---------- Results ---------- */
@@ -314,17 +315,6 @@ dialog.lightbox .close { background: var(--surface-2); border: 1px solid var(--l
       </div>
 
       <div class="section">
-        <div class="label"><span>Or try a test-set sample</span></div>
-        <div id="samples" class="samples"><span class="status">Loading samples…</span></div>
-        <p class="hint">Randomly drawn from the held-out test set (2 per class), so the models never trained on them. Click one to classify it.</p>
-      </div>
-
-      <div class="section">
-        <div class="label"><span>Models</span><button type="button" class="linkbtn" id="toggle-all">Clear all</button></div>
-        <div id="models"><span class="status">Loading models…</span></div>
-      </div>
-
-      <div class="section">
         <div class="run-row">
           <label class="topk">Top
             <select id="top" aria-label="Number of classes to show">
@@ -334,6 +324,17 @@ dialog.lightbox .close { background: var(--surface-2); border: 1px solid var(--l
           <button class="go" id="run" disabled>Classify</button>
         </div>
         <p class="status" id="status" aria-live="polite"></p>
+      </div>
+
+      <div class="section">
+        <div class="label"><span>Or try a test-set sample</span></div>
+        <div id="samples" class="samples"><span class="status">Loading samples…</span></div>
+        <p class="hint">Randomly drawn from the held-out test set (2 per class), so the models never trained on them. Click one to classify it.</p>
+      </div>
+
+      <div class="section">
+        <div class="label"><span>Models</span><button type="button" class="linkbtn" id="toggle-all">Clear all</button></div>
+        <div id="models"><span class="status">Loading models…</span></div>
       </div>
     </aside>
 
