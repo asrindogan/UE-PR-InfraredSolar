@@ -94,11 +94,15 @@ const $ = (id) => document.getElementById(id);
 let file = null;
 const LOW_CONF = 0.6;
 
+// Display names, in the order the models are listed.
 const NAMES = {
-  best_resnet18: 'ResNet18 (transfer learning baseline)',
   best_standard_cnn: 'CNN (standard training)',
-  best_weighted_cnn: 'CNN (class-weighted training)'
+  best_weighted_cnn: 'CNN (class-weighted training)',
+  best_standard_resnet18: 'ResNet18 (standard training, transfer learning)',
+  best_weighted_resnet18: 'ResNet18 (class-weighted training, transfer learning)'
 };
+const ORDER = Object.keys(NAMES);
+const rank = (id) => (ORDER.includes(id) ? ORDER.indexOf(id) : ORDER.length);
 
 // ---------- Tabs ----------
 function showTab(name) {
@@ -117,6 +121,7 @@ async function loadModels() {
     const r = await fetch('/api/models');
     if (!r.ok) throw new Error('HTTP ' + r.status);
     const d = await r.json();
+    d.models.sort((a, b) => rank(a.id) - rank(b.id) || a.id.localeCompare(b.id));
     $('models').innerHTML = d.models.map((m) =>
       `<label><input type="checkbox" value="${m.id}" checked> ${NAMES[m.id] || m.id}</label>`
     ).join('');
@@ -135,7 +140,7 @@ $('file').onchange = (e) => {
 
 // ---------- Prediction results ----------
 function banner(data) {
-  const ids = Object.keys(data.results);
+  const ids = Object.keys(data.results).filter((i) => !data.results[i].error);
   if (ids.length < 2) return '';
   const preds = ids.map((i) => data.results[i].prediction);
   const same = preds.every((p) => p === preds[0]);
@@ -145,7 +150,9 @@ function banner(data) {
 }
 
 function renderResults(data) {
-  const cards = Object.entries(data.results).map(([id, r]) => {
+  const entries = Object.entries(data.results).sort(([a], [b]) => rank(a) - rank(b));
+  const cards = entries.map(([id, r]) => {
+    if (r.error) return `<div class="card"><h3>${NAMES[id] || id}</h3><p class="err">${r.error}</p></div>`;
     const rows = r.top.map((it, i) => {
       const pct = it.probability * 100;
       return `<div class="bar ${i === 0 ? 'top' : ''}"><span class="name">${it.class}</span>
