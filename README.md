@@ -1,5 +1,7 @@
 # Recognizing rare solar-panel faults in thermal images
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25504935.svg)](https://doi.org/10.5281/zenodo.25504935)
+
 This project compares **standard** and **class-weighted** CNN training for classifying 12 classes (11 fault types + No-Anomaly) in the [InfraredSolarModules](https://www.kaggle.com/datasets/marcosgabriel/infrared-solar-modules) dataset. An ImageNet-pretrained **ResNet-18** serves as the transfer-learning comparison model.
 
 ## Dataset
@@ -159,3 +161,19 @@ Optional training settings (the defaults reproduce the main experiment):
 ## Outputs
 
 `results/runs/<model>_<loss>_s<seed>/` holds the config, history, metrics, classification report and test predictions of each run. Training also writes the best checkpoint (`model.pt`) there; checkpoints are not committed, except for the best one per model/loss combination, which is in `models/<name>/` together with its config, metrics and report. `results/figures/` and `results/tables/` are created by `make_figures.py`.
+
+## Citation
+
+The code, the trained models and the experiment results are archived on Zenodo: [doi:10.5281/zenodo.25504935](https://doi.org/10.5281/zenodo.25504935).
+
+```bibtex
+@software{khisamova_dogan_2026_25504935,
+  author    = {Khisamova, Larisa and Doğan, Asrın},
+  title     = {Recognizing rare solar-panel faults in thermal images with class-weighted CNNs},
+  year      = {2026},
+  version   = {1.0.0},
+  publisher = {Zenodo},
+  doi       = {10.5281/zenodo.25504935},
+  url       = {https://doi.org/10.5281/zenodo.25504935}
+}
+```
