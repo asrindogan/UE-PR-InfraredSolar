@@ -122,7 +122,7 @@ Unzip the dataset to `./InfraredSolarModules/` (it must contain `module_metadata
 .venv/bin/python scripts/train.py --limit-per-class 50 --epochs 2 --seeds 0 --out results/smoke
 .venv/bin/python scripts/make_figures.py --runs results/smoke --out results/smoke --limit-per-class 50
 
-# full experiment: 2 models x 2 losses x 5 seeds = 20 runs
+# full experiment: (custom CNN, ResNet-18) x (standard, class-weighted) x 5 seeds = 20 runs
 .venv/bin/python scripts/train.py
 .venv/bin/python scripts/make_figures.py
 
