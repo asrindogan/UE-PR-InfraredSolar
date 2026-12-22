@@ -145,6 +145,36 @@ Optional training settings (the defaults reproduce the main experiment):
 
 **Compute:** on a 6-core laptop CPU, the custom CNN takes about 1 min per epoch and ResNet-18 about 12 min per epoch. Train ResNet-18 on a GPU machine. Selecting the GPU is automatic (`cuda` also covers ROCm builds).
 
+## Notebook
+
+`notebooks/InfraredSolar.ipynb` runs the whole pipeline step by step with explanations: dataset loading, preprocessing, model design, training, evaluation for RQ1–RQ3, explainability and error analysis. The committed notebook already contains the outputs of the full experiment, so it can be read on GitHub without running anything.
+
+To run it, install Jupyter into the same environment (after the steps in *Setup*) and open the notebook:
+
+```bash
+.venv/bin/pip install jupyterlab
+.venv/bin/jupyter lab notebooks/InfraredSolar.ipynb
+```
+
+VS Code works as well; select `.venv` as the kernel. The notebook finds the dataset in the same way as the scripts (`./InfraredSolarModules/` or `INFRARED_SOLAR_DATA`).
+
+Settings, read in the *Experiment settings* cell from environment variables (or edit the values in that cell):
+
+- `TRAIN=1` (default): train missing runs. Runs that already have a `metrics.json` in `results/runs/` are skipped, so with the committed results nothing is retrained. `TRAIN=0` never trains.
+- `QUICK=1`: 2 seeds and few epochs (5 for the CNN, 2 for ResNet-18) for a fast test run.
+- `RESULTS_DIR`: output folder for runs, figures and tables (default `results/`).
+
+Every section works from the committed results except Grad-CAM (section 6.1), which needs the per-run checkpoints (`results/runs/*/model.pt`). Checkpoints are not committed, so train into a fresh folder to produce them, for example `RESULTS_DIR=results_new` (the full grid; use a GPU).
+
+Run the notebook without a browser and save the outputs into it:
+
+```bash
+cd notebooks
+TRAIN=0 ../.venv/bin/jupyter nbconvert --to notebook --execute --inplace --allow-errors InfraredSolar.ipynb
+```
+
+`--allow-errors` lets the run finish when the Grad-CAM cell has no checkpoints to load.
+
 ## Method summary
 
 | | |
