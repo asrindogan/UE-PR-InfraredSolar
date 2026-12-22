@@ -10,10 +10,12 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from PIL import Image
 
+# Resolve project directories from environment variables or use container defaults
 REPO_ROOT = Path(os.getenv("REPO_ROOT", "/repo")).resolve()
 MODELS_DIR = Path(os.getenv("MODELS_DIR", "/models")).resolve()
 RESULTS_DIR = Path(os.getenv("RESULTS_DIR", "/results")).resolve()
 
+# Add project source directories so the backend can import the prediction module
 sys.path.insert(0, str(REPO_ROOT / "scripts"))
 sys.path.insert(0, str(REPO_ROOT / "src"))
 
@@ -32,6 +34,7 @@ METRICS: dict[str, dict] = {}
 METRIC_KEYS = ("accuracy", "macro_f1", "macro_recall", "false_alarm_rate", "miss_rate")
 
 
+# Load available model checkpoints and their optional test metrics at startup
 @app.on_event("startup")
 def load_models() -> None:
     if not MODELS_DIR.exists():
@@ -44,7 +47,7 @@ def load_models() -> None:
             except Exception as exc:
                 print(f"Skip {folder.name}: {exc}")
                 continue
-            # Test-set metrics saved next to the checkpoint (optional).
+            # Test-set metrics saved next to the checkpoint (optional)
             metrics_file = folder / "metrics.json"
             if metrics_file.is_file():
                 m = json.loads(metrics_file.read_text())
@@ -85,6 +88,7 @@ async def predict_image(
     except Exception:
         raise HTTPException(400, "Invalid image file")
 
+    # Run inference independently for each selected model
     outputs = {}
     for m in selected:
         pred = PREDICTORS.get(m)
@@ -108,6 +112,7 @@ def list_figures():
 
 @app.get("/api/results/figures/{name}")
 def get_figure(name: str):
+    # Resolve the requested path to prevent access outside the figures directory
     path = (RESULTS_DIR / "figures" / name).resolve()
     if not path.parent == (RESULTS_DIR / "figures").resolve() or not path.is_file():
         raise HTTPException(404, "Figure not found")
@@ -116,6 +121,7 @@ def get_figure(name: str):
 
 @app.get("/api/results/tables/{name}")
 def get_table(name: str):
+    # Resolve the requested path to prevent access outside the tables directory
     path = (RESULTS_DIR / "tables" / name).resolve()
     if not path.parent == (RESULTS_DIR / "tables").resolve() or not path.is_file() or path.suffix != ".csv":
         raise HTTPException(404, "Table not found")
