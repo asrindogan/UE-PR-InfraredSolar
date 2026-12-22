@@ -192,6 +192,10 @@ TRAIN=0 ../.venv/bin/jupyter nbconvert --to notebook --execute --inplace --allow
 
 `results/runs/<model>_<loss>_s<seed>/` holds the config, history, metrics, classification report and test predictions of each run. Training also writes the best checkpoint (`model.pt`) there; checkpoints are not committed, except for the best one per model/loss combination, which is in `models/<name>/` together with its config, metrics and report. `results/figures/` and `results/tables/` are created by `make_figures.py`.
 
+## License
+
+The code is released under the MIT License; see [`LICENSE`](LICENSE). The repository also contains third-party material under its own license: sample images and figures from the InfraredSolarModules dataset (MIT, Raptor Maps, Inc.), the IBM Plex fonts (SIL Open Font License 1.1) and ResNet-18 models fine-tuned from torchvision's ImageNet weights (BSD 3-Clause). See [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md) for the files involved and the full license texts.
+
 ## Citation
 
 The code, the trained models and the experiment results are archived on Zenodo: [doi:10.5281/zenodo.25504935](https://doi.org/10.5281/zenodo.25504935).
