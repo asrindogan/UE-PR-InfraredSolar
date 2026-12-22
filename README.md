@@ -169,7 +169,7 @@ The code, the trained models and the experiment results are archived on Zenodo: 
 ```bibtex
 @software{khisamova_dogan_2026_25504935,
   author    = {Khisamova, Larisa and Doğan, Asrın},
-  title     = {Recognizing rare solar-panel faults in thermal images with class-weighted CNNs},
+  title     = {Recognizing rare solar-panel faults in thermal images},
   year      = {2026},
   version   = {1.0.0},
   publisher = {Zenodo},
