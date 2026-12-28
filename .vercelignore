@@ -1,0 +1,20 @@
+# Files Vercel receives: exclude everything, then allow what the two services need
+/*
+!/vercel.json
+!/Dockerfile.vercel
+!/.dockerignore
+!/app
+!/scripts
+!/src
+!/models
+!/results
+/results/*
+!/results/figures
+!/results/tables
+__pycache__
+
+# Docker/nginx setup of the frontend; on Vercel it is served as static files
+/app/docker-compose.yml
+/app/frontend/Dockerfile
+/app/frontend/.dockerignore
+/app/frontend/nginx.conf

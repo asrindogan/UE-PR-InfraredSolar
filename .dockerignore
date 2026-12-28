@@ -1,0 +1,9 @@
+# Build context for Dockerfile.vercel: exclude everything, then allow what it copies
+*
+!app/backend
+!scripts
+!src
+!models
+!results/figures
+!results/tables
+**/__pycache__

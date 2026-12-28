@@ -1,0 +1,25 @@
+# Backend image for Vercel: same service as app/backend/Dockerfile, but with the
+# project files copied in because Vercel has no equivalent of the compose mounts
+FROM python:3.11-slim
+
+WORKDIR /app
+COPY app/backend/requirements.txt .
+
+# Install application dependencies and CPU-only PyTorch packages
+RUN pip install --no-cache-dir -r requirements.txt \
+  && pip install --no-cache-dir torch==2.16.0 torchvision==0.29.2 --index-url https://download.pytorch.org/whl/cpu
+
+COPY scripts /repo/scripts
+COPY src /repo/src
+COPY models /models
+COPY results/figures /results/figures
+COPY results/tables /results/tables
+COPY app/backend/main.py .
+
+ENV PYTHONUNBUFFERED=1 \
+    REPO_ROOT=/repo \
+    MODELS_DIR=/models \
+    RESULTS_DIR=/results
+
+# Vercel routes requests to port 80 unless PORT is set in the project settings
+CMD ["sh", "-c", "exec uvicorn main:app --host 0.0.0.0 --port ${PORT:-80}"]
